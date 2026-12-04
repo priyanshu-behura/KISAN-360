@@ -33,8 +33,8 @@ export const Auth: React.FC = () => {
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
-      login('Ramesh Patel', '+91 98765 43210');
-    }, 8000); // simulate delay, wait a bit
+      login('Ramesh Patel', '+91 98765 43210', true);
+    }, 900);
   };
 
   const handleGuestLogin = () => {
@@ -152,7 +152,7 @@ export const Auth: React.FC = () => {
 
         {/* Hackathon Footer Info */}
         <p className="text-[10px] text-slate-500 text-center leading-relaxed">
-          Google Cloud AI Hackathon Prototype. Under GCP Terms of Service.
+          Kisan Alert 360° Prototype · Minimal consent-based data aligned with DPDP Act 2023.
         </p>
       </div>
     </div>

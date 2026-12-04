@@ -28,10 +28,10 @@ export const FarmerProfile: React.FC = () => {
   };
 
   return (
-    <div className="p-8 space-y-8 overflow-y-auto max-h-[calc(100vh-80px)] max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 overflow-y-auto max-h-[calc(100vh-80px)] max-w-3xl mx-auto">
       <div>
-        <h2 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.profile_title}</h2>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>Manage cropping patterns, acreage registry, and regional system localization.</p>
+        <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.profile_title}</h2>
+        <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{t.profile_subtitle}</p>
       </div>
 
       <form onSubmit={handleSave} className="glass-card p-6 border rounded-3xl space-y-6" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -82,6 +82,10 @@ export const FarmerProfile: React.FC = () => {
               />
             </div>
           </div>
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+          <strong className="text-emerald-400">DPDP Act 2023 Privacy Notice:</strong> Minimal farm profile data is stored locally with farmer consent and used only for crop advisories and scheme eligibility matching.
         </div>
 
         <div className="pt-6 border-t flex justify-end" style={{ borderColor: 'var(--border-subtle)' }}>

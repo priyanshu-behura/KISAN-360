@@ -4,11 +4,11 @@ import { useApp } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
 
 export const NotificationsCenter: React.FC = () => {
-  const { notifications, triggerNotification, user } = useApp();
+  const { notifications, archiveNotifications, user } = useApp();
   const t = useTranslations(user?.language || 'English');
 
   const handleClearAll = () => {
-    triggerNotification(t.notif_archive, 'All alerts successfully archived.', 'success');
+    archiveNotifications();
   };
 
   const typeConfig = {
@@ -19,11 +19,11 @@ export const NotificationsCenter: React.FC = () => {
   };
 
   return (
-    <div className="p-8 space-y-8 overflow-y-auto max-h-[calc(100vh-80px)] max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 overflow-y-auto max-h-[calc(100vh-80px)] max-w-4xl mx-auto">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.notif_title}</h2>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>Review IoT station alerts and local pest outbreak messages.</p>
+          <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.notif_title}</h2>
+          <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{t.notif_subtitle}</p>
         </div>
         <button
           onClick={handleClearAll}

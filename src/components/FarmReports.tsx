@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { FileBarChart, Sparkles, FileText, Download, Play, Search, AlertCircle } from 'lucide-react';
+import { Sparkles, FileText, Download, Search, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useTranslations, type Language } from '../i18n/translations';
 
 export const FarmReports: React.FC = () => {
   const { user, waterSaved, electricitySaved, yieldImprovement, triggerNotification } = useApp();
+  const lang: Language = user?.language || 'English';
+  const t = useTranslations(lang);
   const [generating, setGenerating] = useState(false);
   const [reports, setReports] = useState([
     { id: 'R-9081', date: '01-Jul-2026', type: 'Monthly Audit', size: '14 KB' },
@@ -52,7 +55,7 @@ AI Diagnostic Overview:
 Soil conditions are optimal. Favorable weather forecasts permit reduced irrigation run times. Disease propagation risk is minimal.
 
 =============================================
-Google Cloud AI & Gemini Pro - Hackathon MVP
+Kisan Alert 360° · Team CodeXTech · Hack for Social Cause Prototype
 =============================================
     `;
 
@@ -72,20 +75,20 @@ Google Cloud AI & Gemini Pro - Hackathon MVP
   );
 
   return (
-    <div className="p-8 space-y-8 overflow-y-auto max-h-[calc(100vh-80px)]">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 overflow-y-auto max-h-[calc(100vh-80px)]">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white">AI Farm Reports</h2>
-          <p className="text-sm text-slate-400">Compile resource tracking, soil summaries, and yield forecasts into exportable briefs.</p>
+          <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.reports_title}</h2>
+          <p className="text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>{t.reports_subtitle}</p>
         </div>
 
-        <button 
+        <button
           onClick={handleGenerateReport}
           disabled={generating}
-          className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition-all flex items-center gap-2"
+          className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition-all flex items-center gap-2 cursor-pointer"
         >
           <Sparkles className="w-4 h-4" />
-          {generating ? 'Compiling AI Summary...' : 'Generate New Report'}
+          {generating ? 'Compiling AI Summary...' : t.reports_generate}
         </button>
       </div>
 
@@ -157,7 +160,7 @@ Google Cloud AI & Gemini Pro - Hackathon MVP
             <div className="p-3 bg-red-500/5 border border-red-500/15 rounded-xl flex gap-2">
               <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
               <p className="text-[10px] text-slate-400 leading-normal">
-                Monthly reports are signed via Google Cloud secure ledger and are fully compatible with local agricultural audit standards.
+                Demo farm reports compile simulated sensor telemetry and resource savings aligned with KVK & Odisha agricultural review formats.
               </p>
             </div>
           </div>

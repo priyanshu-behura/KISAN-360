@@ -449,33 +449,54 @@ html.light header {
 
 /* Light-mode text overrides */
 html.light .text-white { color: #0f172a !important; }
-html.light .text-slate-400 { color: #475569 !important; }
-html.light .text-slate-500 { color: #64748b !important; }
-html.light .text-slate-300 { color: #334155 !important; }
+html.light .text-slate-400,
+html.light .text-slate-450 { color: #475569 !important; }
+html.light .text-slate-500,
+html.light .text-slate-550 { color: #64748b !important; }
+html.light .text-slate-300,
+html.light .text-slate-350 { color: #334155 !important; }
 html.light .text-slate-200 { color: #1e293b !important; }
+html.light .section-label { color: #475569 !important; }
 
 /* Light-mode background overrides */
 html.light .bg-\[\#070b13\],
+html.light .bg-\[\#070b13\]\/40,
 html.light .bg-\[\#070b14\],
 html.light .bg-\[\#0b0f19\]\/30 {
   background-color: var(--bg-base) !important;
 }
+html.light .bg-\[\#0c1221\] {
+  background-color: #e2e8f0 !important;
+}
 html.light .bg-slate-900\/60,
 html.light .bg-slate-900\/40,
+html.light .bg-slate-900\/20,
 html.light .bg-slate-900 {
-  background-color: rgba(241,245,249,0.8) !important;
+  background-color: rgba(241,245,249,0.92) !important;
 }
-html.light .bg-slate-950\/40,
+html.light .bg-slate-950\/95,
+html.light .bg-slate-950\/90,
+html.light .bg-slate-950\/80,
 html.light .bg-slate-950\/60,
+html.light .bg-slate-950\/50,
+html.light .bg-slate-950\/40,
+html.light .bg-slate-950\/20,
 html.light .bg-slate-950 {
-  background-color: rgba(248,250,252,0.9) !important;
+  background-color: rgba(255,255,255,0.92) !important;
+}
+html.light .bg-slate-800 {
+  background-color: #e2e8f0 !important;
 }
 
 /* Light-mode border overrides */
+html.light .border-slate-700,
 html.light .border-slate-800,
+html.light .border-slate-800\/80,
 html.light .border-slate-850,
-html.light .border-slate-900 {
-  border-color: rgba(0,0,0,0.1) !important;
+html.light .border-slate-900,
+html.light .border-slate-900\/60,
+html.light .border-slate-900\/50 {
+  border-color: rgba(15,23,42,0.12) !important;
 }
 
 /* Light-mode inputs */

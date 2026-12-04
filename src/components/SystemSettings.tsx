@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings, Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
+import { Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
 
@@ -19,18 +19,18 @@ export const SystemSettings: React.FC = () => {
   };
 
   return (
-    <div className="p-8 space-y-8 overflow-y-auto max-h-[calc(100vh-80px)] max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 overflow-y-auto max-h-[calc(100vh-80px)] max-w-3xl mx-auto">
       <div>
-        <h2 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.settings_title}</h2>
-        <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>Configure IoT polling intervals, voice synthesis settings, and threshold alarm modes.</p>
+        <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.settings_title}</h2>
+        <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{t.settings_subtitle}</p>
       </div>
 
-      <div className="glass-card p-6 border rounded-3xl space-y-6" style={{ borderColor: 'var(--border-subtle)' }}>
+      <div className="glass-card p-5 sm:p-6 border rounded-3xl space-y-6" style={{ borderColor: 'var(--border-subtle)' }}>
         
         {/* Language Selector */}
         <div className="flex justify-between items-center py-4 border-b gap-4 flex-wrap" style={{ borderColor: 'var(--border-subtle)' }}>
           <div>
-            <h3 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>Application Language</h3>
+            <h3 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>{t.settings_language}</h3>
             <p className="text-[10px] mt-1" style={{ color: 'var(--text-muted)' }}>Sets the interface and AI response language across all modules.</p>
           </div>
           <div className="flex gap-2">

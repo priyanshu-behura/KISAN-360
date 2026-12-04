@@ -1,6 +1,7 @@
 import React from 'react';
 import { TrendingUp, Droplets, Zap, TreePine, Award } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useTranslations, type Language } from '../i18n/translations';
 import { 
   BarChart, 
   Bar, 
@@ -14,7 +15,9 @@ import {
 } from 'recharts';
 
 export const ImpactDashboard: React.FC = () => {
-  const { waterSaved, electricitySaved, yieldImprovement, carbonReduction } = useApp();
+  const { waterSaved, electricitySaved, yieldImprovement, carbonReduction, user } = useApp();
+  const lang: Language = user?.language || 'English';
+  const t = useTranslations(lang);
 
   const monthlyImpactData = [
     { month: 'Jan', water: 4200, co2: 24 },
@@ -26,12 +29,12 @@ export const ImpactDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="p-8 space-y-8 overflow-y-auto max-h-[calc(100vh-80px)]">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 overflow-y-auto max-h-[calc(100vh-80px)]">
       {/* Title */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
-          <h2 className="text-xl font-bold text-white">Impact & Sustainability Dashboard</h2>
-          <p className="text-sm text-slate-400">Track how AI conservation algorithms minimize resources and reduce carbon footprints.</p>
+          <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.impact_title}</h2>
+          <p className="text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>{t.impact_subtitle}</p>
         </div>
         <div className="flex items-center gap-1.5 px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs rounded-xl font-bold">
           <Award className="w-4 h-4" />

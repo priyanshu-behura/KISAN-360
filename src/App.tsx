@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
@@ -20,19 +20,11 @@ import { FarmReports } from './components/FarmReports';
 import { SystemSettings } from './components/SystemSettings';
 import { NotificationsCenter } from './components/NotificationsCenter';
 import { FarmerProfile } from './components/FarmerProfile';
-import { 
-  Sparkles, 
-  CloudSun, 
-  Landmark, 
-  FileBarChart, 
-  Settings, 
-  Bell, 
-  UserCircle 
-} from 'lucide-react';
 
 const DashboardContent: React.FC = () => {
   const { user, activeView } = useApp();
-  const [showAuth, setShowAuth] = React.useState(false);
+  const [showAuth, setShowAuth] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   if (!user) {
     if (showAuth) {
@@ -42,11 +34,11 @@ const DashboardContent: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#070b13]">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-        <main className="flex-1 overflow-hidden bg-[#0b0f19]/30">
+    <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg-base)' }}>
+      <Sidebar mobileOpen={mobileMenuOpen} onCloseMobile={() => setMobileMenuOpen(false)} />
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <Header onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+        <main className="flex-1 overflow-hidden" style={{ background: 'var(--bg-base)' }}>
           {activeView === 'dashboard' && <FarmerDashboard />}
           {activeView === 'twin' && <DigitalTwin />}
           {activeView === 'disease' && <DiseaseDetection />}
@@ -56,8 +48,6 @@ const DashboardContent: React.FC = () => {
           {activeView === 'admin' && <AdminDashboard />}
           {activeView === 'architecture' && <ArchitectureDiagram />}
           {activeView === 'voice' && <VoiceAssistant />}
-          
-          {/* Real Operational Views */}
           {activeView === 'insights' && <AiInsights />}
           {activeView === 'weather' && <WeatherForecast />}
           {activeView === 'schemes' && <GovSchemes />}

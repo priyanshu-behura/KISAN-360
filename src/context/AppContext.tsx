@@ -1,15 +1,15 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 export type Language = 'English' | 'Hindi' | 'Odia';
-export type ViewType = 
-  | 'dashboard' 
-  | 'twin' 
-  | 'disease' 
-  | 'maps' 
-  | 'planner' 
-  | 'impact' 
-  | 'admin' 
-  | 'architecture' 
+export type ViewType =
+  | 'dashboard'
+  | 'twin'
+  | 'disease'
+  | 'maps'
+  | 'planner'
+  | 'impact'
+  | 'admin'
+  | 'architecture'
   | 'voice'
   | 'insights'
   | 'weather'
@@ -28,6 +28,23 @@ export interface UserProfile {
   location: string;
   district: string;
   language: Language;
+}
+
+export interface FarmPlot {
+  id: string;
+  farmName: string;
+  cropType: string;
+  farmSize: string;
+  growthStage: string;
+  location: string;
+  district: string;
+}
+
+export interface OutcomeEntry {
+  id: string;
+  actionTaken: string;
+  outcome: string;
+  timestamp: string;
 }
 
 export interface SensorData {
@@ -65,6 +82,9 @@ export interface AppNotification {
 
 interface AppContextType {
   user: UserProfile | null;
+  farms: FarmPlot[];
+  activeFarmId: string;
+  outcomes: OutcomeEntry[];
   activeView: ViewType;
   sensors: SensorData;
   notifications: AppNotification[];
@@ -83,8 +103,12 @@ interface AppContextType {
   setActiveView: (view: ViewType) => void;
   setLanguage: (lang: Language) => void;
   updateUserProfile: (profile: Partial<UserProfile>) => void;
+  registerFarm: (plot: Omit<FarmPlot, 'id'>) => void;
+  switchFarm: (farmId: string) => void;
+  logFarmerOutcome: (actionTaken: string, outcome: string) => void;
   setPubSubActive: (active: boolean) => void;
   triggerNotification: (title: string, description: string, type: AppNotification['type']) => void;
+  archiveNotifications: () => void;
   addDiseaseRecord: (record: Omit<DiseaseRecord, 'id' | 'date'>) => void;
   resetSimulationData: () => void;
   incrementSavings: (water: number, electricity: number) => void;
@@ -100,6 +124,18 @@ const defaultUser: UserProfile = {
   district: 'Bhadrak',
   language: 'English'
 };
+
+const defaultFarms: FarmPlot[] = [
+  {
+    id: 'plot-1',
+    farmName: 'Plot A — Main Paddy Field',
+    cropType: 'Rice (Basmati)',
+    farmSize: '4.5 Acres',
+    growthStage: 'Vegetative Stage',
+    location: 'Bhadrak, Odisha',
+    district: 'Bhadrak'
+  }
+];
 
 const initialSensors: SensorData = {
   moisture: 38,
@@ -147,8 +183,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return stored ? JSON.parse(stored) : null;
   });
 
+  const [farms, setFarms] = useState<FarmPlot[]>(() => {
+    const stored = localStorage.getItem('kisan_farms');
+    return stored ? JSON.parse(stored) : defaultFarms;
+  });
+
+  const [activeFarmId, setActiveFarmId] = useState<string>('plot-1');
+  const [outcomes, setOutcomes] = useState<OutcomeEntry[]>([]);
   const [activeView, setActiveView] = useState<ViewType>('dashboard');
-  
+
   const [sensors, setSensors] = useState<SensorData>(() => {
     const stored = localStorage.getItem('kisan_sensors');
     return stored ? JSON.parse(stored) : initialSensors;
@@ -165,12 +208,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [pubSubActive, setPubSubActive] = useState<boolean>(true);
-
-  // Cumulative savings
-  const [waterSaved, setWaterSaved] = useState<number>(34200); // in Liters
-  const [electricitySaved, setElectricitySaved] = useState<number>(245); // in kWh
-  const [yieldImprovement, setYieldImprovement] = useState<number>(14); // in %
-  const [carbonReduction, setCarbonReduction] = useState<number>(185); // in kg CO2
+  const [waterSaved, setWaterSaved] = useState<number>(34200);
+  const [electricitySaved, setElectricitySaved] = useState<number>(245);
+  const [yieldImprovement, setYieldImprovement] = useState<number>(14);
+  const [carbonReduction, setCarbonReduction] = useState<number>(185);
 
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     const stored = localStorage.getItem('kisan_dark_mode');
@@ -194,11 +235,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [darkMode]);
 
-  // Save changes to localStorage
   useEffect(() => {
     if (user) localStorage.setItem('kisan_user', JSON.stringify(user));
     else localStorage.removeItem('kisan_user');
   }, [user]);
+
+  useEffect(() => {
+    localStorage.setItem('kisan_farms', JSON.stringify(farms));
+  }, [farms]);
 
   useEffect(() => {
     localStorage.setItem('kisan_sensors', JSON.stringify(sensors));
@@ -212,13 +256,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('kisan_diseases', JSON.stringify(diseaseHistory));
   }, [diseaseHistory]);
 
-  // Simulate Pub/Sub Live Stream
+  // Simulate Live Telemetry Stream
   useEffect(() => {
     if (!pubSubActive) return;
 
     const interval = setInterval(() => {
       setSensors((prev) => {
-        // Subtle random fluctuations
         const moistureDelta = (Math.random() - 0.5) * 1.5;
         const tempDelta = (Math.random() - 0.5) * 0.8;
         const humidityDelta = (Math.random() - 0.5) * 2;
@@ -229,7 +272,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const newHumidity = Math.max(30, Math.min(99, Math.round(prev.humidity + humidityDelta)));
         const newWaterLevel = Math.max(0, Math.min(100, Math.round(prev.waterLevel + waterDelta)));
 
-        // Calculate health score dynamically
         let penalty = 0;
         if (newMoisture < 30) penalty += (30 - newMoisture) * 1.2;
         if (newMoisture > 75) penalty += (newMoisture - 75) * 0.8;
@@ -248,7 +290,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
 
-      // Slowly accumulate savings during simulation
       setWaterSaved((w) => w + Math.round(Math.random() * 5));
       setElectricitySaved((e) => Number((e + Math.random() * 0.05).toFixed(2)));
     }, 4000);
@@ -263,11 +304,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setUser({
         name,
         phone,
-        cropType: 'Cotton',
-        farmSize: '6.0 Acres',
-        growthStage: 'Flowering Stage',
-        location: 'Rajkot, Gujarat',
-        district: 'Rajkot',
+        cropType: 'Rice (Basmati)',
+        farmSize: '2.5 Acres',
+        growthStage: 'Vegetative Stage',
+        location: 'Bhadrak, Odisha',
+        district: 'Bhadrak',
         language: 'English'
       });
     }
@@ -290,6 +331,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const registerFarm = (plot: Omit<FarmPlot, 'id'>) => {
+    const newPlot: FarmPlot = { ...plot, id: `plot-${Date.now()}` };
+    setFarms((prev) => [...prev, newPlot]);
+    setActiveFarmId(newPlot.id);
+    if (user) {
+      setUser({
+        ...user,
+        cropType: plot.cropType,
+        farmSize: plot.farmSize,
+        growthStage: plot.growthStage,
+        location: plot.location,
+        district: plot.district
+      });
+    }
+    triggerNotification('New Farm Registered', `${plot.farmName} (${plot.cropType}, ${plot.farmSize}) added to your Digital Twin.`, 'success');
+  };
+
+  const switchFarm = (farmId: string) => {
+    const found = farms.find((f) => f.id === farmId);
+    if (!found) return;
+    setActiveFarmId(farmId);
+    if (user) {
+      setUser({
+        ...user,
+        cropType: found.cropType,
+        farmSize: found.farmSize,
+        growthStage: found.growthStage,
+        location: found.location,
+        district: found.district
+      });
+    }
+    triggerNotification('Farm Plot Switched', `Active Digital Twin switched to ${found.farmName}.`, 'info');
+  };
+
+  const logFarmerOutcome = (actionTaken: string, outcome: string) => {
+    const entry: OutcomeEntry = {
+      id: Date.now().toString(),
+      actionTaken,
+      outcome,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    setOutcomes((prev) => [entry, ...prev]);
+    setSensors((prev) => ({
+      ...prev,
+      healthScore: Math.min(100, prev.healthScore + 2)
+    }));
+    triggerNotification(
+      'Digital Twin Updated',
+      `Recorded "${actionTaken}" → "${outcome}". Farm Digital Twin model calibrated from field feedback.`,
+      'success'
+    );
+  };
+
   const triggerNotification = (title: string, description: string, type: AppNotification['type']) => {
     const newNotif: AppNotification = {
       id: Date.now().toString(),
@@ -302,6 +396,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setNotifications((prev) => [newNotif, ...prev]);
   };
 
+  const archiveNotifications = () => {
+    setNotifications([]);
+  };
+
   const addDiseaseRecord = (record: Omit<DiseaseRecord, 'id' | 'date'>) => {
     const newRecord: DiseaseRecord = {
       ...record,
@@ -312,15 +410,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const incrementSavings = (water: number, electricity: number) => {
-    setWaterSaved(w => w + water);
-    setElectricitySaved(e => e + electricity);
-    setCarbonReduction(c => c + Math.round(electricity * 0.75)); // roughly 0.75kg CO2 per kWh
+    setWaterSaved((w) => w + water);
+    setElectricitySaved((e) => e + electricity);
+    setCarbonReduction((c) => c + Math.round(electricity * 0.75));
   };
 
   const resetSimulationData = () => {
     setSensors(initialSensors);
     setNotifications(initialNotifications);
     setDiseaseHistory([]);
+    setFarms(defaultFarms);
+    setActiveFarmId('plot-1');
+    setOutcomes([]);
     setWaterSaved(34200);
     setElectricitySaved(245);
     setYieldImprovement(14);
@@ -333,6 +434,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         user,
+        farms,
+        activeFarmId,
+        outcomes,
         activeView,
         sensors,
         notifications,
@@ -351,8 +455,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveView,
         setLanguage,
         updateUserProfile,
+        registerFarm,
+        switchFarm,
+        logFarmerOutcome,
         setPubSubActive,
         triggerNotification,
+        archiveNotifications,
         addDiseaseRecord,
         resetSimulationData,
         incrementSavings

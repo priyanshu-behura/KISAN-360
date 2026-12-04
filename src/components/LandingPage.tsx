@@ -1,27 +1,18 @@
 import React, { useState } from 'react';
-import { 
-  Sparkles, 
-  ArrowRight, 
-  Leaf, 
-  Brain, 
-  ShieldCheck, 
-  CloudSun, 
-  Droplet, 
-  TrendingUp, 
-  Mic, 
-  Landmark, 
-  MessageSquare, 
-  HelpCircle, 
-  Mail, 
-  Phone, 
-  MapPin, 
-  Users, 
+import {
+  Sparkles,
+  ArrowRight,
+  Leaf,
+  Brain,
+  ShieldCheck,
+  CloudSun,
+  Droplet,
+  TrendingUp,
+  Mic,
+  Landmark,
+  Users,
   CheckCircle,
-  Play,
-  Calendar,
-  Layers,
   Activity,
-  Cpu,
   Star,
   ChevronDown
 } from 'lucide-react';
@@ -77,16 +68,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
   ];
 
   const stats = [
-    { value: "35k+", label: "Liters Water Saved / Farm" },
-    { value: "14%", label: "Average Crop Yield Increase" },
-    { value: "240+", label: "kWh Saved in Pump Operations" },
-    { value: "96.8%", label: "AI Diagnostic Accuracy" }
+    { value: "35k+", label: "Liters Water Saved / Farm (Demo Target)" },
+    { value: "14%", label: "Target Crop Yield Resilience (Simulated)" },
+    { value: "240+", label: "kWh Saved in Pump Operations (Demo)" },
+    { value: "96.8%", label: "Diagnostic Confidence Threshold" }
   ];
 
   const faqs = [
     {
       q: "What is KisanAlert 360°?",
-      a: "KisanAlert 360° is an advanced AI-powered farm management platform and Digital Twin system. It leverages Google Cloud IoT, hyper-local sensor telemetry, and advanced machine learning models (like Gemini) to optimize crop yield, monitor soil health, automate irrigation, and detect crop diseases."
+      a: "KisanAlert 360° is a multilingual AI farm companion and Digital Twin prototype for small and marginal farmers. It combines simulated sensor telemetry, district weather, community outbreak alerts, official scheme guidance, and Gemini AI in English, Hindi, and Odia."
     },
     {
       q: "How does the Crop Disease Detection work?",
@@ -181,16 +172,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             {/* Micro Badges */}
             <div className="pt-8 border-t border-slate-900 grid grid-cols-3 gap-6 max-w-lg">
               <div>
-                <span className="block text-[10px] text-slate-500 uppercase tracking-widest font-extrabold">Powered by</span>
-                <span className="text-xs font-bold text-slate-300 block mt-1">Google Cloud IoT</span>
+                <span className="block text-[10px] text-slate-500 uppercase tracking-widest font-extrabold">Telemetry</span>
+                <span className="text-xs font-bold text-slate-300 block mt-1">Simulated Sensors</span>
               </div>
               <div>
                 <span className="block text-[10px] text-slate-500 uppercase tracking-widest font-extrabold">AI Advisor</span>
-                <span className="text-xs font-bold text-emerald-450 block mt-1">Gemini Pro 1.5</span>
+                <span className="text-xs font-bold text-emerald-400 block mt-1">Gemini 2.5 Flash</span>
               </div>
               <div>
                 <span className="block text-[10px] text-slate-500 uppercase tracking-widest font-extrabold">Inclusivity</span>
-                <span className="text-xs font-bold text-slate-300 block mt-1">3 Native Languages</span>
+                <span className="text-xs font-bold text-slate-300 block mt-1">EN · HI · OD</span>
               </div>
             </div>
           </div>
@@ -299,7 +290,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
                 <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="text-xs font-bold text-white">Hyper-Local Diagnostics</h4>
-                  <p className="text-[11px] text-slate-450 mt-1 leading-relaxed">Continuous telemetry processing on GCP rather than static regional forecasts.</p>
+                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">Continuous telemetry simulation and microclimate insights rather than generic regional forecasts.</p>
                 </div>
               </div>
               <div className="flex gap-3">
@@ -351,7 +342,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             <span className="text-[10px] text-emerald-400 font-extrabold uppercase tracking-widest block">Interactive Live Sandbox</span>
             <h2 className="text-3xl font-black text-white tracking-tight">Your Farm's Virtual Twin replica</h2>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Our Digital Twin engine integrates with GCP IoT telemetry streams. The grid changes state, visualizing soil moisture sectors, nitrogen levels, and potential risk thresholds dynamically so you can adjust schedules before signs of stress develop.
+              Our Digital Twin engine integrates simulated farm sensor streams with district weather and farmer outcome feedback. The grid updates dynamically to visualize soil moisture sectors, nutrient levels, and early risk thresholds.
             </p>
 
             <div className="space-y-3 pt-2">
@@ -515,15 +506,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
 
       {/* Statistics Section */}
       <section className="py-20 border-y border-slate-950 bg-[#0b0f19]/30">
-        <div className="max-w-7xl mx-auto px-6">
+        <div className="max-w-7xl mx-auto px-6 space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
             {stats.map((stat, idx) => (
               <div key={idx} className="text-center space-y-1">
                 <h3 className="text-4xl sm:text-5xl font-black text-white tracking-tight">{stat.value}</h3>
-                <p className="text-[11px] text-slate-450 font-bold uppercase tracking-wider">{stat.label}</p>
+                <p className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{stat.label}</p>
               </div>
             ))}
           </div>
+          <p className="text-[11px] text-slate-500 text-center">
+            Prototype demo figures shown above — real field KPIs will be measured in our 2-village Odisha Kharif pilot.
+          </p>
         </div>
       </section>
 
@@ -616,7 +610,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
           </div>
 
           <p className="text-[10px] text-slate-500">
-            © {new Date().getFullYear()} KisanAlert 360°. Built for the Google Cloud Hackathon.
+            © {new Date().getFullYear()} Kisan Alert 360° · Team CodeXTech · Built for Hack for Social Cause (Odisha).
           </p>
         </div>
       </footer>
