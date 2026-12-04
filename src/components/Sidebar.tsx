@@ -1,28 +1,27 @@
 import React, { useState } from 'react';
 import {
   LayoutDashboard,
+  Mic,
+  ShieldCheck,
+  Droplet,
+  Menu,
   Leaf,
   Brain,
-  ShieldCheck,
-  Mic,
   Map,
   CloudSun,
-  Droplet,
+  Landmark,
   TrendingUp,
   Bell,
   UserCircle,
-  Landmark,
   FileBarChart,
   Settings,
   LogOut,
-  Sparkles,
   RefreshCw,
-  ChevronLeft,
-  ChevronRight,
+  Sun,
+  Moon,
   X
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import type { ViewType } from '../context/AppContext';
+import { useApp, type ViewType } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
 
 interface SidebarProps {
@@ -34,211 +33,174 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
   const {
     activeView,
     setActiveView,
-    user,
+    language,
     logout,
     resetSimulationData,
     pubSubActive,
-    setPubSubActive
+    setPubSubActive,
+    darkMode,
+    toggleDarkMode
   } = useApp();
 
-  const t = useTranslations(user?.language || 'English');
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const t = useTranslations(language);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
-  const menuSections = [
-    {
-      title: t.nav_core,
-      items: [
-        { id: 'dashboard', label: t.nav_dashboard, icon: LayoutDashboard },
-        { id: 'twin', label: t.nav_digital_twin, icon: Leaf, badge: 'AI' },
-        { id: 'insights', label: t.nav_ai_insights, icon: Brain },
-        { id: 'disease', label: t.nav_disease, icon: ShieldCheck },
-        { id: 'voice', label: t.nav_voice, icon: Mic }
-      ]
-    },
-    {
-      title: t.nav_operations,
-      items: [
-        { id: 'maps', label: t.nav_community, icon: Map },
-        { id: 'weather', label: t.nav_weather, icon: CloudSun },
-        { id: 'planner', label: t.nav_water, icon: Droplet },
-        { id: 'impact', label: t.nav_impact, icon: TrendingUp }
-      ]
-    },
-    {
-      title: t.nav_portal,
-      items: [
-        { id: 'notifications', label: t.nav_notifications, icon: Bell },
-        { id: 'profile', label: t.nav_profile, icon: UserCircle },
-        { id: 'schemes', label: t.nav_schemes, icon: Landmark },
-        { id: 'reports', label: t.nav_reports, icon: FileBarChart },
-        { id: 'settings', label: t.nav_settings, icon: Settings }
-      ]
-    }
+  const isSheetOpen = mobileOpen || sheetOpen;
+  const closeSheet = () => {
+    setSheetOpen(false);
+    onCloseMobile?.();
+  };
+
+  const dockItems: Array<{ id: ViewType; label: string; icon: React.ComponentType<any> }> = [
+    { id: 'dashboard', label: t.nav_dashboard, icon: LayoutDashboard },
+    { id: 'voice', label: t.nav_voice, icon: Mic },
+    { id: 'disease', label: t.nav_disease, icon: ShieldCheck },
+    { id: 'planner', label: t.nav_water, icon: Droplet }
   ];
 
-  const handleNavClick = (viewId: ViewType) => {
-    setActiveView(viewId);
-    onCloseMobile?.();
+  const allServices: Array<{ id: ViewType; label: string; icon: React.ComponentType<any> }> = [
+    { id: 'twin', label: t.nav_digital_twin, icon: Leaf },
+    { id: 'insights', label: t.nav_ai_insights, icon: Brain },
+    { id: 'maps', label: t.nav_community, icon: Map },
+    { id: 'weather', label: t.nav_weather, icon: CloudSun },
+    { id: 'schemes', label: t.nav_schemes, icon: Landmark },
+    { id: 'impact', label: t.nav_impact, icon: TrendingUp },
+    { id: 'notifications', label: t.nav_notifications, icon: Bell },
+    { id: 'profile', label: t.nav_profile, icon: UserCircle },
+    { id: 'reports', label: t.nav_reports, icon: FileBarChart },
+    { id: 'settings', label: t.nav_settings, icon: Settings }
+  ];
+
+  const handleSelect = (view: ViewType) => {
+    setActiveView(view);
+    closeSheet();
   };
 
   return (
     <>
-      {/* Mobile Backdrop */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
-          onClick={onCloseMobile}
-        />
-      )}
-
-      <aside
-        className={`border-r flex flex-col h-screen fixed lg:sticky top-0 left-0 transition-all duration-300 z-50 ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        } ${isCollapsed ? 'lg:w-20 w-72' : 'w-72'}`}
-        style={{
-          background: 'var(--sidebar-bg)',
-          borderColor: 'var(--border-subtle)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)'
-        }}
+      {/* Mobile / Tablet Bottom App Dock */}
+      <nav
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex items-center justify-around backdrop-blur-md"
+        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+        aria-label="Mobile Navigation"
       >
-        {/* Brand Header */}
-        <div className="p-4 border-b flex items-center justify-between min-h-[80px] shrink-0 relative" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center glow-green shrink-0">
-              <Sparkles className="w-5 h-5 text-emerald-400" />
-            </div>
-            {(!isCollapsed || mobileOpen) && (
-              <div className="animate-slide-in-left">
-                <h1 className="text-sm font-bold tracking-tight flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
-                  Kisan Alert <span className="text-emerald-400 text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 font-bold">360°</span>
-                </h1>
-                <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{t.brand_subtitle}</p>
+        {dockItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeView === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleSelect(item.id)}
+              className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl cursor-pointer"
+              style={{ color: isActive ? 'var(--brand-primary)' : 'var(--text-muted)' }}
+            >
+              <div
+                className={`w-9 h-7 rounded-full flex items-center justify-center ${
+                  isActive ? 'text-white' : ''
+                }`}
+                style={isActive ? { background: 'var(--bg-hero)' } : {}}
+              >
+                <Icon className="w-4 h-4" />
               </div>
-            )}
+              <span className="text-[10px] font-bold truncate max-w-full px-0.5">{item.label}</span>
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() => setSheetOpen(true)}
+          className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl cursor-pointer"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          <div className="w-9 h-7 rounded-full flex items-center justify-center">
+            <Menu className="w-4 h-4" />
           </div>
+          <span className="text-[10px] font-bold truncate max-w-full">Menu</span>
+        </button>
+      </nav>
 
-          {/* Mobile Close Button */}
-          <button
-            onClick={onCloseMobile}
-            className="p-1.5 rounded-lg border text-slate-400 hover:text-white lg:hidden"
-            style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
-            aria-label="Close navigation menu"
+      {/* Mobile Full Services Bottom Sheet */}
+      {isSheetOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center sm:justify-center sm:p-4">
+          <div
+            className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border p-5 space-y-5 max-h-[85vh] overflow-y-auto animate-soft-rise"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
-            <X className="w-4 h-4" />
-          </button>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                {t.brand_subtitle}
+              </h3>
+              <button type="button" onClick={closeSheet} className="p-2 rounded-xl border cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-          {/* Desktop Collapse Button */}
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="hidden lg:flex p-1.5 rounded-lg border text-slate-400 hover:text-white transition-all absolute -right-3 top-6 z-10 cursor-pointer"
-            style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
-            aria-label="Toggle sidebar width"
-          >
-            {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
-          </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              {allServices.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelect(item.id)}
+                    className={`flex items-center gap-2.5 p-3 rounded-2xl border text-left cursor-pointer ${
+                      isActive ? 'text-white' : ''
+                    }`}
+                    style={
+                      isActive
+                        ? { background: 'var(--bg-hero)', borderColor: 'var(--bg-hero)' }
+                        : { background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }
+                    }
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="text-xs font-bold leading-tight">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-3 border-t flex-wrap" style={{ borderColor: 'var(--border-subtle)' }}>
+              <button
+                type="button"
+                onClick={toggleDarkMode}
+                className="p-2.5 rounded-xl border cursor-pointer"
+                style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                aria-label="Toggle Theme"
+              >
+                {darkMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPubSubActive(!pubSubActive)}
+                className="flex-1 py-2.5 px-3 rounded-xl border text-xs font-bold cursor-pointer"
+                style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+              >
+                {pubSubActive ? t.hdr_live_stream : t.hdr_resume_stream}
+              </button>
+              <button
+                type="button"
+                onClick={resetSimulationData}
+                className="p-2.5 rounded-xl border cursor-pointer"
+                style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                title={t.sidebar_reset_title}
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={logout}
+                className="py-2.5 px-3 rounded-xl bg-red-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                {t.sidebar_sign_out}
+              </button>
+            </div>
+          </div>
         </div>
-
-        {/* Navigation Menu */}
-        <nav className="flex-1 min-h-0 px-3 py-4 space-y-5 overflow-y-auto">
-          {menuSections.map((section, idx) => (
-            <div key={idx} className="space-y-1.5">
-              {(!isCollapsed || mobileOpen) && (
-                <h3 className="px-3 text-[10px] font-bold uppercase tracking-widest block mb-2 select-none" style={{ color: 'var(--text-muted)' }}>
-                  {section.title}
-                </h3>
-              )}
-              <div className="space-y-0.5">
-                {section.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => handleNavClick(item.id as ViewType)}
-                      title={isCollapsed && !mobileOpen ? item.label : undefined}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 group sidebar-item cursor-pointer ${
-                        isActive
-                          ? 'sidebar-active text-emerald-400 active'
-                          : 'border border-transparent hover:bg-emerald-500/5'
-                      }`}
-                      style={{ color: isActive ? undefined : 'var(--text-secondary)' }}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Icon className={`w-4 h-4 transition-transform duration-200 group-hover:scale-110 shrink-0 ${isActive ? 'text-emerald-400' : ''}`} />
-                        {(!isCollapsed || mobileOpen) && <span className="truncate text-xs font-semibold">{item.label}</span>}
-                      </div>
-                      {(!isCollapsed || mobileOpen) && item.badge && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
-
-        {/* Bottom Docked IoT Stream Status + User Profile */}
-        <div className="shrink-0">
-          {(!isCollapsed || mobileOpen) && (
-            <div className="p-3 mx-3 mb-2 rounded-xl border" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[9px] font-bold tracking-wider uppercase" style={{ color: 'var(--text-muted)' }}>
-                  {t.sidebar_stream_label}
-                </span>
-                <span className={`w-1.5 h-1.5 rounded-full ${pubSubActive ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
-              </div>
-              <div className="flex gap-1.5">
-                <button
-                  onClick={() => setPubSubActive(!pubSubActive)}
-                  className={`flex-1 text-[10px] py-1 px-2 rounded-lg border transition-all truncate font-semibold cursor-pointer ${
-                    pubSubActive ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'border text-slate-400'
-                  }`}
-                  style={pubSubActive ? {} : { borderColor: 'var(--border-muted)', color: 'var(--text-secondary)' }}
-                >
-                  {pubSubActive ? t.hdr_live_stream : t.hdr_resume_stream}
-                </button>
-                <button
-                  onClick={resetSimulationData}
-                  title={t.sidebar_reset_title}
-                  className="p-1.5 rounded-lg border text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
-                  style={{ borderColor: 'var(--border-muted)', background: 'var(--bg-elevated)' }}
-                >
-                  <RefreshCw className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {user && (
-            <div className="p-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
-              <div className="flex items-center gap-2.5 overflow-hidden">
-                <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400 font-bold text-sm shrink-0 glow-green">
-                  {user.name.charAt(0)}
-                </div>
-                {(!isCollapsed || mobileOpen) && (
-                  <div className="overflow-hidden animate-slide-in-left">
-                    <h4 className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>{user.name}</h4>
-                    <p className="text-[10px] truncate" style={{ color: 'var(--text-muted)' }}>{user.cropType}</p>
-                  </div>
-                )}
-              </div>
-              {(!isCollapsed || mobileOpen) && (
-                <button
-                  onClick={logout}
-                  className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all cursor-pointer"
-                  title={t.sidebar_sign_out}
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </aside>
+      )}
     </>
   );
 };

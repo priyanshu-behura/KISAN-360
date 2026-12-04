@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Mic, Send, Volume2, ShieldCheck, Sparkles, Bot, User } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { useTranslations, type Language } from '../i18n/translations';
+import { Mic, Send, Volume2, ShieldCheck, Sparkles, Bot, User, AlertCircle, MapPin, Sprout, Thermometer, Droplets } from 'lucide-react';
+import { useApp, type Language } from '../context/AppContext';
+import { useTranslations } from '../i18n/translations';
 import { requestVoiceReply } from '../services/aiClient';
+import { LANGUAGE_CODES, speakText, stopAllSpeech, isOdiaVoiceSupported } from '../utils/speech';
 
 interface Message {
   sender: 'user' | 'ai';
@@ -12,50 +13,52 @@ interface Message {
 
 const WELCOME_MESSAGES: Record<Language, string> = {
   English:
-    'Hello! I am your Kisan AI assistant. Ask me anything about crops, soil moisture, pests, weather, irrigation, or government schemes.',
+    'Namaste! Tap the big microphone above or choose a question below. I can help you with watering, crop diseases, fertilizers, weather, and government schemes.',
   Hindi:
-    'नमस्ते! मैं किसान सहायक हूँ। आप मुझसे खेती-बाड़ी, फसल रोग, मौसम, सिंचाई या सरकारी योजनाओं के बारे में कोई भी प्रश्न पूछ सकते हैं।',
+    'नमस्ते! ऊपर बड़े माइक पर क्लिक करें या नीचे कोई सवाल चुनें। मैं सिंचाई, फसल रोग, खाद, मौसम और सरकारी योजनाओं में आपकी मदद कर सकता हूँ।',
   Odia:
-    'ନମସ୍କାର! ମୁଁ କିସାନ ସହାୟକ। ଆପଣ ଚାଷ, ଫସଲ ରୋଗ, ପାଗ, ଜଳସେଚନ କିମ୍ବା ସରକାରୀ ଯୋଜନା ବିଷୟରେ ଯେକୌଣସି ପ୍ରଶ୍ନ ପଚାରିପାରିବେ।'
+    'ନମସ୍କାର! ଉପରେ ଥିବା ବଡ଼ ମାଇକ୍ ଦବାନ୍ତୁ କିମ୍ବା ତଳୁ ଏକ ପ୍ରଶ୍ନ ବାଛନ୍ତୁ। ମୁଁ ପାଣି ଯୋଜନା, ଫସଲ ରୋଗ, ସାର, ପାଗ ଏବଂ ସରକାରୀ ଯୋଜନା ବିଷୟରେ ସାହାଯ୍ୟ କରିପାରିବି।'
 };
 
 const QUICK_PROMPTS: Record<Language, string[]> = {
   English: [
-    'Should I irrigate my paddy field today?',
-    'Leaves have brown spots — what spray should I use?',
-    'Neighbor reported blast 3km away — what should I do?',
-    'Which Odisha & Central schemes can I apply for?',
-    'What is the right Urea dose right now?',
-    'How can Kisan Mitra or KVK officer help me?'
+    'Should I water my paddy field today?',
+    'Leaves have brown spots — what should I spray?',
+    'Neighbor reported disease 3km away — what to do?',
+    'Which government schemes can I apply for?',
+    'How much Urea should I use right now?',
+    'How can Kisan Mitra or KVK officer help?'
   ],
   Hindi: [
-    'क्या आज मुझे धान के खेत की सिंचाई करनी चाहिए?',
-    'पत्तियों पर भूरे धब्बे हैं — कौन सा छिड़काव करें?',
-    'पड़ोस में 3 किमी दूर ब्लास्ट फैला है — क्या करें?',
-    'मैं किन सरकारी और ओडिशा योजनाओं के लिए पात्र हूँ?',
-    'अभी यूरिया की सही मात्रा क्या है?',
+    'क्या आज मुझे धान के खेत में पानी देना चाहिए?',
+    'पत्तियों पर भूरे धब्बे हैं — क्या छिड़काव करें?',
+    'पड़ोस में 3 किमी दूर रोग दिखा है — क्या करें?',
+    'मैं किन सरकारी योजनाओं का लाभ ले सकता हूँ?',
+    'अभी यूरिया की सही मात्रा कितनी है?',
     'किसान मित्र और KVK अधिकारी कैसे मदद करते हैं?'
   ],
   Odia: [
     'ଆଜି ଧାନ ଜମିରେ ପାଣି ଦେବା ଉଚିତ୍ କି?',
     'ପତ୍ରରେ ବାଦାମୀ ଦାଗ ଅଛି — କେଉଁ ସ୍ପ୍ରେ କରିବି?',
-    'ପଡ଼ିଶା ଜମିରେ ୩ କି.ମି. ଦୂରରେ ବ୍ଲାଷ୍ଟ ଅଛି — କଣ କରିବି?',
-    'ମୁଁ କେଉଁ ଓଡ଼ିଶା ଓ କେନ୍ଦ୍ରୀୟ ଯୋଜନା ପାଇପାରିବି?',
-    'ବର୍ତ୍ତମାନ ୟୁରିଆ ସାରର ସଠିକ୍ ମାତ୍ରା କେତେ?',
+    'ପାଖ ଜମିରେ ୩ କି.ମି. ଦୂରରେ ରୋଗ ଅଛି — କଣ କରିବି?',
+    'ମୁଁ କେଉଁ ସରକାରୀ ଯୋଜନା ପାଇପାରିବି?',
+    'ବର୍ତ୍ତମାନ ୟୁରିଆ ସାର କେତେ ଦେବି?',
     'କିସାନ ମିତ୍ର ଓ KVK ଅଧିକାରୀ କିପରି ସାହାଯ୍ୟ କରନ୍ତି?'
   ]
 };
 
 export const VoiceAssistant: React.FC = () => {
-  const { user, sensors, triggerNotification } = useApp();
-  const activeLang: Language = user?.language || 'English';
+  const { user, language, setLanguage, locationDetails, sensors, triggerNotification } = useApp();
+  const activeLang: Language = language;
   const t = useTranslations(activeLang);
 
   const [listening, setListening] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [queryText, setQueryText] = useState('');
   const [aiMode, setAiMode] = useState<'live' | 'demo'>('demo');
-  const [statusReason, setStatusReason] = useState<string>('');
+  const [odiaVoiceAvailable, setOdiaVoiceAvailable] = useState<boolean>(true);
+  const [voiceUnavailableNotice, setVoiceUnavailableNotice] = useState<boolean>(false);
+
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'ai',
@@ -67,7 +70,15 @@ export const VoiceAssistant: React.FC = () => {
   const [recognition, setRecognition] = useState<any>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Update initial greeting when user switches language before chatting
+  useEffect(() => {
+    setVoiceUnavailableNotice(false);
+    if (activeLang === 'Odia') {
+      void isOdiaVoiceSupported().then((supported) => setOdiaVoiceAvailable(supported));
+    } else {
+      setOdiaVoiceAvailable(true);
+    }
+  }, [activeLang]);
+
   useEffect(() => {
     setMessages((prev) => {
       if (prev.length === 1 && prev[0].sender === 'ai') {
@@ -81,7 +92,11 @@ export const VoiceAssistant: React.FC = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, processing]);
 
-  // Speech Recognition Setup (EN / HI / OD)
+  useEffect(() => {
+    return () => stopAllSpeech();
+  }, []);
+
+  // Speech Recognition Setup (en-IN / hi-IN / or-IN)
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -92,7 +107,7 @@ export const VoiceAssistant: React.FC = () => {
     const rec = new SpeechRecognition();
     rec.continuous = false;
     rec.interimResults = false;
-    rec.lang = activeLang === 'Hindi' ? 'hi-IN' : activeLang === 'Odia' ? 'or-IN' : 'en-IN';
+    rec.lang = LANGUAGE_CODES[activeLang];
 
     rec.onstart = () => setListening(true);
 
@@ -106,7 +121,7 @@ export const VoiceAssistant: React.FC = () => {
     rec.onerror = (event: any) => {
       setListening(false);
       if (event.error !== 'no-speech') {
-        triggerNotification('Microphone Notice', `Speech recognition: ${event.error}`, 'warning');
+        triggerNotification('Microphone Notice', `Could not hear clearly (${event.error}). You can type below.`, 'warning');
       }
     };
 
@@ -116,11 +131,7 @@ export const VoiceAssistant: React.FC = () => {
 
   const startListening = () => {
     if (!recognition) {
-      triggerNotification(
-        'Voice Input Fallback',
-        'Browser speech recognition is unavailable here—type or tap a quick query below.',
-        'info'
-      );
+      triggerNotification('Voice Input Notice', 'Voice input is not supported in this browser. Please type or tap a question below.', 'info');
       return;
     }
     try {
@@ -131,27 +142,13 @@ export const VoiceAssistant: React.FC = () => {
     }
   };
 
-  const triggerVoiceSynthesis = (txt: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(txt);
-    const voices = window.speechSynthesis.getVoices();
-    const targetLang = activeLang === 'Hindi' ? 'hi-IN' : activeLang === 'Odia' ? 'or-IN' : 'en-IN';
-
-    // Pick best matching voice; if OS lacks or-IN voice, fall back cleanly to hi-IN / en-IN
-    const exactVoice = voices.find((v) => v.lang.toLowerCase().startsWith(targetLang.split('-')[0]));
-    if (exactVoice) {
-      utterance.voice = exactVoice;
-      utterance.lang = exactVoice.lang;
-    } else if (activeLang === 'Odia') {
-      const fallbackVoice = voices.find((v) => v.lang.toLowerCase().includes('hi') || v.lang.toLowerCase().includes('en-in'));
-      if (fallbackVoice) utterance.voice = fallbackVoice;
-      utterance.lang = fallbackVoice?.lang || 'hi-IN';
+  const handleSpeak = async (txt: string) => {
+    const res = await speakText(txt, activeLang);
+    if (!res.spoken && res.reason === 'odia_voice_unavailable') {
+      setVoiceUnavailableNotice(true);
     } else {
-      utterance.lang = targetLang;
+      setVoiceUnavailableNotice(false);
     }
-
-    window.speechSynthesis.speak(utterance);
   };
 
   const handleSendMessage = async (overrideText?: string) => {
@@ -175,7 +172,7 @@ export const VoiceAssistant: React.FC = () => {
         activeLang,
         {
           cropType: user?.cropType,
-          district: user?.district,
+          district: locationDetails?.district || user?.district,
           moisture: sensors.moisture,
           temperature: sensors.temperature,
           humidity: sensors.humidity
@@ -183,7 +180,6 @@ export const VoiceAssistant: React.FC = () => {
       );
 
       setAiMode(result.mode);
-      setStatusReason(result.reason || '');
 
       const aiMsg: Message = {
         sender: 'ai',
@@ -191,116 +187,195 @@ export const VoiceAssistant: React.FC = () => {
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages((prev) => [...prev, aiMsg]);
-      triggerVoiceSynthesis(result.reply);
+      await handleSpeak(result.reply);
     } finally {
       setProcessing(false);
     }
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 flex flex-col h-[calc(100vh-80px)] overflow-y-auto lg:overflow-hidden">
-      {/* Top Header Section */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shrink-0">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.voice_title}</h2>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>{t.voice_subtitle}</p>
-        </div>
-        <span
-          className={`text-[10px] font-bold px-3 py-1 rounded-full border ${
-            aiMode === 'live'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-              : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-          }`}
-        >
-          {aiMode === 'live' ? t.voice_live_badge : t.voice_demo_badge}
-        </span>
-      </div>
+    <div className="space-y-6 animate-soft-rise">
+      {/* Conversational Forest Hero Voice Stage */}
+      <section
+        className="rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden"
+        style={{ background: 'linear-gradient(135deg, var(--bg-hero) 0%, var(--bg-hero-soft) 100%)' }}
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-white/15 text-amber-200 border border-white/15">
+                {aiMode === 'live' ? <ShieldCheck className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
+                {aiMode === 'live' ? t.voice_live_badge : t.voice_demo_badge}
+              </span>
+              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-white/10 text-emerald-100">
+                {activeLang} ({LANGUAGE_CODES[activeLang]})
+              </span>
+            </div>
 
-      {/* Main Grid View */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 flex-1 min-h-0">
-        {/* Chat History Panel */}
-        <div className="lg:col-span-3 flex flex-col min-h-[380px] lg:min-h-0 bg-slate-950/20 border border-slate-800 rounded-2xl overflow-hidden relative">
-          {/* Chat Messages */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-4">
-            {messages.map((m, idx) => (
-              <div key={idx} className={`flex gap-3 max-w-[90%] sm:max-w-[85%] ${m.sender === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
-                <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-                    m.sender === 'user'
-                      ? 'bg-slate-800 border-slate-700 text-emerald-400'
-                      : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 glow-green'
+            <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
+              {t.voice_title}
+            </h1>
+            <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed">
+              {t.voice_subtitle}
+            </p>
+
+            {/* Quick Language Pills inside Hero */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {(['English', 'Hindi', 'Odia'] as Language[]).map((langOpt) => (
+                <button
+                  key={langOpt}
+                  type="button"
+                  onClick={() => setLanguage(langOpt)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    activeLang === langOpt
+                      ? 'bg-amber-400 text-slate-900 shadow-sm'
+                      : 'bg-white/15 text-white hover:bg-white/25'
                   }`}
                 >
-                  {m.sender === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                  {langOpt === 'English' ? 'English' : langOpt === 'Hindi' ? 'हिन्दी' : 'ଓଡ଼ିଆ'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Centered Big Tap-to-Speak Microphone Studio */}
+          <div className="flex flex-col items-center justify-center bg-black/20 border border-white/15 rounded-3xl px-8 py-5 shrink-0">
+            <button
+              type="button"
+              onClick={startListening}
+              className={`w-20 h-20 rounded-full flex items-center justify-center shadow-xl transition-transform active:scale-95 cursor-pointer ${
+                listening
+                  ? 'bg-red-500 ring-8 ring-red-400/30 animate-pulse'
+                  : 'bg-amber-400 hover:bg-amber-300 text-slate-900 ring-8 ring-white/15'
+              }`}
+              title={t.voice_click_mic}
+            >
+              <Mic className={`w-9 h-9 ${listening ? 'text-white' : 'text-slate-900'}`} />
+            </button>
+            <span className="mt-3 text-sm font-bold text-white">
+              {listening ? t.voice_listening : t.voice_click_mic}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Odia voice availability notice when browser lacks an Odia voice */}
+      {activeLang === 'Odia' && (!odiaVoiceAvailable || voiceUnavailableNotice) && (
+        <div className="p-4 rounded-2xl border border-amber-300 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/10 flex items-center gap-3 text-sm font-semibold text-amber-900 dark:text-amber-200">
+          <AlertCircle className="w-5 h-5 shrink-0 text-amber-700 dark:text-amber-300" />
+          <span>{t.voice_odia_unavailable}</span>
+        </div>
+      )}
+
+      {/* Farm Context Strip */}
+      <div className="agri-clay p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+          <Bot className="w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
+          <span>{t.voice_context_title}:</span>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs font-bold">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 dark:bg-black/20" style={{ color: 'var(--text-primary)' }}>
+            <Sprout className="w-3.5 h-3.5 text-emerald-700" />
+            {user?.cropType || 'Paddy'}
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 dark:bg-black/20" style={{ color: 'var(--text-primary)' }}>
+            <MapPin className="w-3.5 h-3.5 text-emerald-700" />
+            {locationDetails?.display || user?.location || 'Set Location on Home'}
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 dark:bg-black/20" style={{ color: 'var(--text-primary)' }}>
+            <Droplets className="w-3.5 h-3.5 text-teal-700" />
+            {t.dash_soil_moisture}: {sensors.moisture}%
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 dark:bg-black/20" style={{ color: 'var(--text-primary)' }}>
+            <Thermometer className="w-3.5 h-3.5 text-amber-700" />
+            {t.dash_temperature}: {sensors.temperature}°C
+          </span>
+        </div>
+      </div>
+
+      {/* Main Conversation Stream + Quick Topic Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Conversation Area */}
+        <div className="lg:col-span-8 agri-card overflow-hidden flex flex-col">
+          <div className="p-5 sm:p-6 space-y-4 min-h-[380px] max-h-[540px] overflow-y-auto">
+            {messages.map((m, idx) => (
+              <div
+                key={idx}
+                className={`flex gap-3 max-w-[92%] sm:max-w-[85%] ${m.sender === 'user' ? 'ml-auto flex-row-reverse' : ''}`}
+              >
+                <div
+                  className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                  style={
+                    m.sender === 'user'
+                      ? { background: 'var(--bg-hero)', color: '#ffffff' }
+                      : { background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }
+                  }
+                >
+                  {m.sender === 'user' ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
                 </div>
 
                 <div
-                  className={`rounded-2xl p-3.5 space-y-1 relative group ${
-                    m.sender === 'user'
-                      ? 'bg-slate-900 border border-slate-800 text-slate-200'
-                      : 'bg-slate-950/50 border border-slate-800 text-slate-300'
-                  }`}
+                  className="rounded-2xl p-4 space-y-2 border"
+                  style={{
+                    background: m.sender === 'user' ? 'var(--bg-elevated)' : 'var(--bg-base)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-primary)'
+                  }}
                 >
-                  <p className="text-xs leading-relaxed whitespace-pre-wrap pr-6">{m.text}</p>
-                  <span className="text-[9px] text-slate-500 block text-right mt-1">{m.timestamp}</span>
-
-                  {m.sender === 'ai' && (
-                    <button
-                      onClick={() => triggerVoiceSynthesis(m.text)}
-                      className="absolute right-2 top-2 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity p-1 bg-slate-900 border border-slate-800 rounded text-slate-400 hover:text-white"
-                      title={t.disease_speak}
-                    >
-                      <Volume2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  <p className="text-sm sm:text-base leading-relaxed whitespace-pre-wrap">{m.text}</p>
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                      {m.timestamp}
+                    </span>
+                    {m.sender === 'ai' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSpeak(m.text)}
+                        className="agri-pill-btn px-3 py-1.5 border text-xs font-bold"
+                        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                      >
+                        <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--brand-primary)' }} />
+                        {t.voice_speak_btn}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
 
             {processing && (
               <div className="flex gap-3 max-w-[80%]">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center border bg-emerald-500/10 border-emerald-500/20 text-emerald-400 glow-green animate-pulse">
-                  <Bot className="w-4 h-4" />
+                <div
+                  className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                  style={{ background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }}
+                >
+                  <Bot className="w-5 h-5" />
                 </div>
-                <div className="bg-slate-950/50 border border-slate-800 rounded-2xl p-4 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: '0s' }} />
-                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: '0.15s' }} />
-                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }} />
+                <div
+                  className="rounded-2xl p-4 border text-sm font-medium"
+                  style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  {t.voice_processing}
                 </div>
               </div>
             )}
-
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Quick Farming Prompts */}
-          <div className="px-4 py-2.5 border-t border-slate-800/70 bg-slate-950/30 flex items-center gap-2 overflow-x-auto">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">{t.voice_presets}:</span>
-            {QUICK_PROMPTS[activeLang].map((prompt, i) => (
+          {/* Input Composer */}
+          <div className="p-4 border-t" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+            <div className="flex gap-2.5 items-center">
               <button
-                key={i}
-                onClick={() => handleSendMessage(prompt)}
-                disabled={processing}
-                className="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-
-          {/* Interactive Chat Input Area */}
-          <div className="p-3 sm:p-4 border-t border-slate-800 bg-[#070b13]/40">
-            <div className="flex gap-2">
-              <button
+                type="button"
                 onClick={startListening}
-                className={`w-11 h-11 rounded-xl flex items-center justify-center border transition-all shrink-0 cursor-pointer ${
-                  listening
-                    ? 'bg-red-500/20 border-red-500 text-red-400 animate-pulse'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                className={`h-12 px-4 rounded-2xl flex items-center justify-center gap-2 font-bold text-sm shrink-0 cursor-pointer transition-colors ${
+                  listening ? 'bg-red-600 text-white' : 'text-white'
                 }`}
-                title={listening ? t.voice_listening : t.voice_click_mic}
+                style={!listening ? { background: 'var(--bg-hero)' } : undefined}
+                title={t.voice_click_mic}
               >
-                <Mic className="w-4 h-4" />
+                <Mic className="w-5 h-5" />
+                <span className="hidden sm:inline">{listening ? t.voice_listening : 'Mic'}</span>
               </button>
 
               <input
@@ -309,59 +384,56 @@ export const VoiceAssistant: React.FC = () => {
                 placeholder={t.voice_placeholder}
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 text-xs text-white focus:outline-none focus:border-emerald-500/50"
+                onKeyDown={(e) => e.key === 'Enter' && void handleSendMessage()}
+                className="flex-1 h-12 border rounded-2xl px-4 text-sm sm:text-base focus:outline-none"
+                style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
               />
 
               <button
-                onClick={() => handleSendMessage()}
+                type="button"
+                onClick={() => void handleSendMessage()}
                 disabled={!queryText.trim() || processing}
-                className="w-11 h-11 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-500 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                className="h-12 px-5 rounded-2xl disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                style={{ background: 'var(--brand-primary)' }}
+                aria-label="Send question"
               >
                 <Send className="w-4 h-4" />
+                <span className="hidden sm:inline">Ask</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* Info & Status Panel */}
-        <div className="lg:col-span-2 flex flex-col gap-4">
-          <div className="glass rounded-2xl p-5 space-y-4 bg-slate-950/20">
-            <div className="flex justify-between items-center text-xs text-slate-400">
-              <span>{t.voice_status}</span>
-              <span className="text-emerald-400 font-semibold">{activeLang} {t.voice_mode_suffix}</span>
-            </div>
-
-            <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-                <Bot className="w-4 h-4 text-emerald-400" />
-                <span>{t.voice_context_title}</span>
-              </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                {user?.cropType || 'Rice (Basmati)'} · {user?.district || 'Bhadrak'} · {t.dash_soil_moisture}: {sensors.moisture}% · {t.dash_temperature}: {sensors.temperature}°C
-              </p>
-            </div>
-
-            <div
-              className={`p-3.5 border rounded-xl flex gap-2.5 ${
-                aiMode === 'live'
-                  ? 'bg-emerald-500/5 border-emerald-500/20'
-                  : 'bg-amber-500/5 border-amber-500/20'
-              }`}
-            >
-              {aiMode === 'live' ? (
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              ) : (
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-              )}
-              <div className="text-[11px] leading-relaxed text-slate-300">
-                {aiMode === 'live'
-                  ? 'Connected to Gemini via /api/voice-assistant with live farm telemetry context.'
-                  : `Interactive demo fallback active${statusReason ? ` (${statusReason})` : ''}. Voice, text, and quick farming queries work immediately in English, Hindi, and Odia.`}
-              </div>
-            </div>
+        {/* Right Column: Easy Tap-to-Ask Questions */}
+        <aside className="lg:col-span-4 agri-card p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 className="text-base font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+              {t.voice_presets}
+            </h2>
+            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+              {t.voice_click_mic}
+            </p>
           </div>
-        </div>
+
+          <div className="space-y-2.5">
+            {QUICK_PROMPTS[activeLang].map((prompt, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => void handleSendMessage(prompt)}
+                disabled={processing}
+                className="w-full text-left px-4 py-3 rounded-2xl border text-sm font-semibold transition-all hover:-translate-y-0.5 cursor-pointer disabled:opacity-50"
+                style={{
+                  background: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)'
+                }}
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        </aside>
       </div>
     </div>
   );

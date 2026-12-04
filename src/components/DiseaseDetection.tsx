@@ -8,16 +8,20 @@ import {
   Leaf,
   Eye,
   Sparkles,
-  UserCheck
+  UserCheck,
+  CheckCircle2,
+  Sprout,
+  CloudSun
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { useTranslations, type Language } from '../i18n/translations';
+import { useApp, type Language } from '../context/AppContext';
+import { useTranslations } from '../i18n/translations';
 import {
   requestDiseaseAnalysis,
   type DiseaseDiagnosisData,
   type DiseaseValidationData,
   type SampleLeafType
 } from '../services/aiClient';
+import { speakText } from '../utils/speech';
 
 interface RejectionReason {
   title: string;
@@ -52,34 +56,52 @@ async function fileToBase64(file: File): Promise<string> {
 function generateSampleLeafSvgDataUrl(kind: SampleLeafType): string {
   const svg =
     kind === 'invalid'
-      ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#1e293b"/><circle cx="160" cy="100" r="45" fill="#64748b"/><text x="160" y="175" text-anchor="middle" fill="#cbd5e1" font-size="13" font-family="sans-serif">Non-Crop Test Sample</text></svg>`
+      ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#e2e8f0"/><circle cx="160" cy="100" r="45" fill="#64748b"/><text x="160" y="175" text-anchor="middle" fill="#1e293b" font-size="13" font-family="sans-serif">Non-Crop Test Sample</text></svg>`
       : kind === 'low_confidence'
-        ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#0f172a"/><path d="M80 140 Q160 40 245 75 Q195 145 80 140 Z" fill="#3f6212" opacity="0.45"/><text x="160" y="180" text-anchor="middle" fill="#fcd34d" font-size="12" font-family="sans-serif">Blurry Low-Light Leaf Sample (&lt;70%)</text></svg>`
+        ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#f1f5f9"/><path d="M80 140 Q160 40 245 75 Q195 145 80 140 Z" fill="#65a30d" opacity="0.45"/><text x="160" y="180" text-anchor="middle" fill="#92400e" font-size="12" font-family="sans-serif">Blurry Leaf Sample (&lt;70%)</text></svg>`
         : kind === 'healthy'
-          ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#052e16"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#16a34a" stroke="#4ade80" stroke-width="2"/><line x1="65" y1="145" x2="245" y2="68" stroke="#86efac" stroke-width="2"/><text x="160" y="185" text-anchor="middle" fill="#bbf7d0" font-size="12" font-family="sans-serif">Healthy Paddy Leaf Sample</text></svg>`
+          ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#ecfdf5"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#16a34a" stroke="#15803d" stroke-width="2"/><line x1="65" y1="145" x2="245" y2="68" stroke="#bbf7d0" stroke-width="2"/><text x="160" y="185" text-anchor="middle" fill="#14532d" font-size="12" font-family="sans-serif">Healthy Paddy Leaf Sample</text></svg>`
           : kind === 'rice_blast'
-            ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#1c0d10"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#4d7c0f" stroke="#84cc16" stroke-width="2"/><ellipse cx="145" cy="95" rx="16" ry="7" fill="#9ca3af" stroke="#7f1d1d" stroke-width="2.5"/><ellipse cx="195" cy="78" rx="14" ry="6" fill="#9ca3af" stroke="#7f1d1d" stroke-width="2.5"/><text x="160" y="185" text-anchor="middle" fill="#fca5a5" font-size="12" font-family="sans-serif">Paddy Leaf Blast Sample (High Risk)</text></svg>`
+            ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#fef2f2"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#4d7c0f" stroke="#3f6212" stroke-width="2"/><ellipse cx="145" cy="95" rx="16" ry="7" fill="#9ca3af" stroke="#7f1d1d" stroke-width="2.5"/><ellipse cx="195" cy="78" rx="14" ry="6" fill="#9ca3af" stroke="#7f1d1d" stroke-width="2.5"/><text x="160" y="185" text-anchor="middle" fill="#991b1b" font-size="12" font-family="sans-serif">Paddy Leaf Blast Sample</text></svg>`
             : kind === 'bacterial_blight'
-              ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#1a1608"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#65a30d" stroke="#facc15" stroke-width="3"/><path d="M100 120 Q160 65 245 72" fill="none" stroke="#fef08a" stroke-width="5"/><text x="160" y="185" text-anchor="middle" fill="#fde047" font-size="12" font-family="sans-serif">Bacterial Leaf Blight Sample</text></svg>`
-              : `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#0c1a12"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#4d7c0f" stroke="#84cc16" stroke-width="2"/><circle cx="145" cy="95" r="8" fill="#78350f" stroke="#facc15" stroke-width="2"/><circle cx="185" cy="82" r="10" fill="#78350f" stroke="#facc15" stroke-width="2"/><circle cx="125" cy="115" r="6" fill="#78350f" stroke="#facc15" stroke-width="1.5"/><text x="160" y="185" text-anchor="middle" fill="#fde68a" font-size="12" font-family="sans-serif">Paddy Brown Spot Leaf Sample</text></svg>`;
+              ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#fefce8"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#65a30d" stroke="#ca8a04" stroke-width="3"/><path d="M100 120 Q160 65 245 72" fill="none" stroke="#fef08a" stroke-width="5"/><text x="160" y="185" text-anchor="middle" fill="#854d0e" font-size="12" font-family="sans-serif">Bacterial Leaf Blight Sample</text></svg>`
+              : `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#f7fee7"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#4d7c0f" stroke="#3f6212" stroke-width="2"/><circle cx="145" cy="95" r="8" fill="#78350f" stroke="#facc15" stroke-width="2"/><circle cx="185" cy="82" r="10" fill="#78350f" stroke="#facc15" stroke-width="2"/><circle cx="125" cy="115" r="6" fill="#78350f" stroke="#facc15" stroke-width="1.5"/><text x="160" y="185" text-anchor="middle" fill="#365314" font-size="12" font-family="sans-serif">Paddy Brown Spot Leaf Sample</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+const SAMPLE_CARDS: Array<{
+  type: SampleLeafType;
+  label: string;
+  tag: string;
+  badgeClass: string;
+}> = [
+  { type: 'rice_blast', label: 'Paddy — Leaf Blast', tag: 'Urgent · 93%', badgeClass: 'bg-red-500/15 text-red-700 dark:text-red-300' },
+  { type: 'brown_spot', label: 'Paddy — Brown Spot', tag: 'Medium · 91%', badgeClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300' },
+  { type: 'bacterial_blight', label: 'Paddy — Leaf Blight', tag: 'High · 88%', badgeClass: 'bg-orange-500/15 text-orange-800 dark:text-orange-300' },
+  { type: 'healthy', label: 'Paddy — Healthy Leaf', tag: 'Healthy · 95%', badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' },
+  { type: 'low_confidence', label: 'Blurry Leaf Test', tag: '<70% -> KVK', badgeClass: 'bg-slate-500/15 text-slate-700 dark:text-slate-300' },
+  { type: 'invalid', label: 'Wrong Photo Test', tag: 'Not a Leaf', badgeClass: 'bg-slate-500/15 text-slate-700 dark:text-slate-300' }
+];
+
 export const DiseaseDetection: React.FC = () => {
-  const { user, sensors, addDiseaseRecord, triggerNotification } = useApp();
-  const activeLang: Language = user?.language || 'English';
+  const { user, language, locationDetails, sensors, addDiseaseRecord, triggerNotification } = useApp();
+  const activeLang: Language = language;
   const t = useTranslations(activeLang);
 
   const [state, setState] = useState<AnalysisState>({ status: 'idle' });
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [kvkEscalated, setKvkEscalated] = useState(false);
+  const [odiaVoiceWarning, setOdiaVoiceWarning] = useState(false);
+
+  const activeStep = state.status === 'idle' ? 1 : state.status === 'analyzing' ? 2 : 3;
 
   const resetState = () => {
     setState({ status: 'idle' });
     setFilePreview(null);
     setFileName(null);
     setKvkEscalated(false);
+    setOdiaVoiceWarning(false);
     const input = document.getElementById('leaf-upload-input') as HTMLInputElement;
     if (input) input.value = '';
   };
@@ -91,11 +113,12 @@ export const DiseaseDetection: React.FC = () => {
     sampleType?: SampleLeafType;
   }) => {
     setKvkEscalated(false);
+    setOdiaVoiceWarning(false);
     setState({ status: 'analyzing', stage: 'validating' });
 
     const farmContext = {
       cropType: user?.cropType,
-      district: user?.district,
+      district: locationDetails?.district || user?.district,
       moisture: sensors.moisture,
       temperature: sensors.temperature,
       humidity: sensors.humidity
@@ -119,26 +142,25 @@ export const DiseaseDetection: React.FC = () => {
 
     if (!isValid) {
       const reasons: string[] = [];
-      if (!stage1.isPlant) reasons.push('No plant detected in this image.');
-      else if (!stage1.isCropLeaf) reasons.push('No crop leaf detected (a plant was found, but not a crop leaf).');
-      if (!stage1.isClearlyVisible) reasons.push('Image is too blurry, dark, or overexposed for reliable analysis.');
-      if (stage1.singleLeaf === false) reasons.push('Multiple leaves detected. Please photograph a single leaf in close-up.');
+      if (!stage1.isPlant) reasons.push('No plant leaf seen in this photo.');
+      else if (!stage1.isCropLeaf) reasons.push('Please take a close photo of a crop leaf.');
+      if (!stage1.isClearlyVisible) reasons.push('Photo looks blurry or too dark. Try in daylight.');
+      if (stage1.singleLeaf === false) reasons.push('Please photograph one single leaf up close.');
       if (stage1.rejectionReasons?.length) {
         stage1.rejectionReasons.forEach((r) => {
           if (!reasons.includes(r)) reasons.push(r);
         });
       }
-      if (!reasons.length) reasons.push('The image does not contain a valid, clearly visible crop leaf.');
 
       setState({
         status: 'rejected',
         rejection: {
-          title: 'Invalid Image Detected',
+          title: 'Please Upload a Clear Crop Leaf Photo',
           reasons,
-          detectedObject: stage1.detectedObject || 'Unknown object'
+          detectedObject: stage1.detectedObject || 'Other photo'
         }
       });
-      triggerNotification('Image Rejected', `Detected: ${stage1.detectedObject || 'non-plant object'}`, 'warning');
+      triggerNotification('Photo Check', 'Please upload a clear photo of one crop leaf.', 'warning');
       return;
     }
 
@@ -157,15 +179,15 @@ export const DiseaseDetection: React.FC = () => {
     if ((stage2.confidence ?? 0) < 70) {
       setState({
         status: 'uncertain',
-        message: stage2.explanation || 'Unable to confidently identify this disease. Please upload a clearer image or escalate to a KVK officer.'
+        message: stage2.explanation || 'Photo is not clear enough to be sure. Please take a sharper photo or ask a KVK officer.'
       });
       return;
     }
 
     const result: DiseaseResult = {
       isValid: true,
-      crop: stage2.crop || 'Rice (Basmati)',
-      diseaseName: stage2.diseaseName || 'Unknown Disease',
+      crop: stage2.crop || 'Paddy',
+      diseaseName: stage2.diseaseName || 'Unknown Issue',
       confidence: stage2.confidence,
       severity: stage2.severity || 'Low',
       explanation: stage2.explanation || '',
@@ -188,11 +210,7 @@ export const DiseaseDetection: React.FC = () => {
       imageUrl: params.previewUrl
     });
 
-    triggerNotification(
-      'Analysis Complete',
-      `Diagnosed ${result.diseaseName} in ${result.crop} (${result.confidence}% confidence).`,
-      'success'
-    );
+    triggerNotification('Leaf Check Complete', `${result.diseaseName} (${result.confidence}% sure).`, 'success');
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -206,9 +224,9 @@ export const DiseaseDetection: React.FC = () => {
       setState({
         status: 'rejected',
         rejection: {
-          title: 'Unsupported File Format',
-          reasons: ['Only JPG, PNG and WebP images are accepted.'],
-          detectedObject: 'Non-image file'
+          title: 'Unsupported File',
+          reasons: ['Please choose a JPG, PNG, or WebP photo.'],
+          detectedObject: 'Not a photo'
         }
       });
       return;
@@ -218,9 +236,9 @@ export const DiseaseDetection: React.FC = () => {
       setState({
         status: 'rejected',
         rejection: {
-          title: 'File Too Large',
-          reasons: ['Image must be smaller than 8 MB.'],
-          detectedObject: 'Oversized file'
+          title: 'Photo Too Large',
+          reasons: ['Please pick a photo smaller than 8 MB.'],
+          detectedObject: 'Large file'
         }
       });
       return;
@@ -234,7 +252,7 @@ export const DiseaseDetection: React.FC = () => {
       const base64 = await fileToBase64(file);
       await runValidationAndDiagnosis({ base64, mimeType: file.type, previewUrl: objectUrl });
     } catch {
-      setState({ status: 'error', message: 'Failed to process the uploaded image. Please try again.' });
+      setState({ status: 'error', message: 'Could not read that photo. Please try again.' });
     }
   };
 
@@ -247,102 +265,128 @@ export const DiseaseDetection: React.FC = () => {
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    e.currentTarget.classList.remove('border-emerald-500');
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      handleFileUpload({ target: { files: [file] } } as any);
+      void handleFileUpload({ target: { files: [file] } } as any);
     }
   };
 
-  const handleVoiceExplain = (result: DiseaseResult) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
+  const handleVoiceExplain = async (result: DiseaseResult) => {
     const text =
       activeLang === 'Hindi'
-        ? `जांच पूरी हुई। फसल: ${result.crop}। रोग: ${result.diseaseName}। सटीकता: ${result.confidence} प्रतिशत। ${result.explanation}`
+        ? `जांच पूरी हुई। फसल: ${result.crop}। समस्या: ${result.diseaseName}। ${result.explanation} उपाय: ${result.treatment}`
         : activeLang === 'Odia'
-          ? `ଯାଞ୍ଚ ସମ୍ପୂର୍ଣ୍ଣ ହେଲା। ଫସଲ: ${result.crop}। ରୋଗ: ${result.diseaseName}। ସଠିକତା: ${result.confidence} ପ୍ରତିଶତ। ${result.explanation}`
-          : `Diagnosis complete. Crop: ${result.crop}. Disease: ${result.diseaseName}. Confidence: ${result.confidence} percent. Severity: ${result.severity}. ${result.explanation}`;
+          ? `ଯାଞ୍ଚ ସମ୍ପୂର୍ଣ୍ଣ ହେଲା। ଫସଲ: ${result.crop}। ରୋଗ: ${result.diseaseName}। ${result.explanation} ଉପଚାର: ${result.treatment}`
+          : `Check complete. Crop: ${result.crop}. Issue: ${result.diseaseName}. ${result.explanation} Care: ${result.treatment}`;
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = activeLang === 'Hindi' ? 'hi-IN' : activeLang === 'Odia' ? 'or-IN' : 'en-IN';
-    window.speechSynthesis.speak(utterance);
+    const res = await speakText(text, activeLang);
+    if (!res.spoken && res.reason === 'odia_voice_unavailable') {
+      setOdiaVoiceWarning(true);
+    } else {
+      setOdiaVoiceWarning(false);
+    }
   };
 
   const handleEscalateKvk = (summaryLabel: string) => {
     setKvkEscalated(true);
     triggerNotification(
-      'Escalated to KVK Officer',
-      `Sent ${summaryLabel} from ${user?.district || 'Bhadrak'} to Krishi Vigyan Kendra (KVK) specialist for verified review.`,
+      'Sent to KVK Expert',
+      `Sent ${summaryLabel} to your local KVK officer for advice.`,
       'info'
     );
   };
 
   const handleDownloadReport = (result: DiseaseResult) => {
     const content = `
-========================================
-KISAN ALERT 360° - CROP DISEASE REPORT
-========================================
-Date       : ${new Date().toLocaleDateString()}
-Report ID  : KA-${Math.floor(Math.random() * 90000) + 10000}
+KISAN ALERT 360° - CROP LEAF ADVICE
+Date: ${new Date().toLocaleDateString()}
+Crop: ${result.crop}
+Issue: ${result.diseaseName} (${result.confidence}% sure)
+Risk: ${result.severity}
 
-Crop       : ${result.crop}
-Disease    : ${result.diseaseName}
-Confidence : ${result.confidence}%
-Severity   : ${result.severity}
-
-EXPLANATION
------------
+What Was Seen:
 ${result.explanation}
 
-FERTILIZERS & PESTICIDES
-------------------------
-${result.recommendation}
-
-TREATMENT PLAN
---------------
+Care & Treatment:
 ${result.treatment}
 
-PREVENTION
-----------
+Fertilizer Advice:
+${result.recommendation}
+
+Prevention:
 ${result.prevention}
 
-WEATHER IMPACT
---------------
+Weather Note:
 ${result.weatherImpact}
-========================================
 `;
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `KisanAlert_Report_${result.crop.replace(/\s+/g, '_')}.txt`;
+    a.download = `KisanAlert_Leaf_${result.crop.replace(/\s+/g, '_')}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    triggerNotification('Report Downloaded', 'Disease report saved successfully.', 'success');
+    triggerNotification('Advice Saved', 'Leaf advice file downloaded.', 'success');
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 overflow-y-auto max-h-[calc(100vh-80px)]">
-      <div>
-        <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.disease_title}</h2>
-        <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{t.disease_subtitle}</p>
+    <div className="space-y-6 animate-soft-rise">
+      {/* Header + 3-Step Horizontal Diagnostic Stepper */}
+      <div className="agri-card p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div>
+          <span
+            className="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full inline-flex items-center gap-1.5 mb-2"
+            style={{ background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }}
+          >
+            <Leaf className="w-3.5 h-3.5" />
+            Leaf Care Studio
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+            {t.disease_title}
+          </h1>
+          <p className="text-sm sm:text-base mt-1" style={{ color: 'var(--text-secondary)' }}>
+            {t.disease_subtitle}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {[
+            { step: 1, title: '1. Photo / Sample' },
+            { step: 2, title: '2. AI Check' },
+            { step: 3, title: '3. Care Plan' }
+          ].map((item) => {
+            const done = activeStep > item.step;
+            const current = activeStep === item.step;
+            return (
+              <div
+                key={item.step}
+                className="px-3.5 py-2 rounded-2xl border text-xs sm:text-sm font-bold flex items-center gap-1.5"
+                style={
+                  current
+                    ? { background: 'var(--bg-hero)', borderColor: 'var(--bg-hero)', color: '#ffffff' }
+                    : done
+                      ? { background: 'var(--bg-elevated)', borderColor: 'var(--brand-primary)', color: 'var(--brand-primary)' }
+                      : { background: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }
+                }
+              >
+                {done && <CheckCircle2 className="w-4 h-4" />}
+                <span>{item.title}</span>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 lg:gap-8">
-        <div className="xl:col-span-2 space-y-5">
+      {/* Main Split Diagnostic Workbench */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* Left: Photo Dropzone + Sample Leaf Gallery */}
+        <div className="xl:col-span-5 space-y-5">
           <div
             onClick={() => document.getElementById('leaf-upload-input')?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.currentTarget.classList.add('border-emerald-500');
-            }}
-            onDragLeave={(e) => {
-              e.preventDefault();
-              e.currentTarget.classList.remove('border-emerald-500');
-            }}
+            onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
-            className="glass rounded-2xl p-6 flex flex-col items-center justify-center border-dashed border-2 border-slate-800 hover:border-emerald-500/50 transition-all cursor-pointer min-h-[200px]"
+            className="agri-card p-6 sm:p-8 flex flex-col items-center justify-center border-dashed border-2 transition-all hover:border-emerald-700 cursor-pointer min-h-[240px] text-center"
+            style={{ borderColor: 'var(--border-muted)' }}
           >
             <input
               id="leaf-upload-input"
@@ -352,311 +396,293 @@ ${result.weatherImpact}
               onChange={handleFileUpload}
             />
             {filePreview ? (
-              <img src={filePreview} alt="preview" className="max-h-36 rounded-xl mb-3 object-contain" />
+              <img src={filePreview} alt="Selected crop leaf" className="max-h-40 rounded-2xl mb-4 object-contain shadow-sm" />
             ) : (
-              <div className="w-12 h-12 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center mb-4">
-                <Upload className="w-6 h-6 text-slate-400" />
+              <div
+                className="w-16 h-16 rounded-3xl flex items-center justify-center mb-4"
+                style={{ background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }}
+              >
+                <Upload className="w-7 h-7" />
               </div>
             )}
-            <h4 className="text-sm font-semibold text-center mb-1" style={{ color: 'var(--text-primary)' }}>
+            <h3 className="text-base font-extrabold font-display mb-1" style={{ color: 'var(--text-primary)' }}>
               {fileName || t.disease_upload}
-            </h4>
-            <p className="text-xs text-slate-500 mb-4 text-center">JPG, PNG, WebP · Max 8 MB</p>
-            <span className="text-xs px-3 py-1.5 rounded-lg bg-emerald-500 text-white font-medium hover:bg-emerald-600 transition-colors">
+            </h3>
+            <p className="text-xs mb-5" style={{ color: 'var(--text-muted)' }}>
+              JPG, PNG, WebP · Max 8 MB
+            </p>
+            <span className="agri-pill-btn px-5 py-2.5 text-white text-sm font-bold" style={{ background: 'var(--bg-hero)' }}>
               {t.disease_browse}
             </span>
           </div>
 
-          {/* Rich Demo Sample Leaf Tester */}
-          <div className="glass rounded-2xl p-4 space-y-3 border border-slate-800/60">
+          {/* Photo Quality Tips */}
+          <div className="agri-clay p-5 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--brand-primary)' }}>
+              <Eye className="w-4 h-4" />
+              <span>{t.disease_criteria}</span>
+            </div>
+            <ul className="space-y-1.5 text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
+              <li>✓ Take a close photo of one single leaf.</li>
+              <li>✓ Click in bright daylight so spots are clear.</li>
+              <li>✓ If unsure, send the photo to a KVK officer.</li>
+            </ul>
+          </div>
+
+          {/* Visual Sample Gallery */}
+          <div className="agri-card p-5 space-y-3.5">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
-              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
+              <Sparkles className="w-4 h-4" style={{ color: 'var(--brand-harvest)' }} />
+              <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
                 {t.disease_presets}
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
-              <button
-                onClick={() => handleRunSample('rice_blast', 'sample_paddy_rice_blast.jpg')}
-                className="text-left px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/25 text-red-400 text-xs font-semibold hover:bg-red-500/20 transition-colors cursor-pointer"
-              >
-                Paddy — Rice Leaf Blast (High Risk · 93%)
-              </button>
-              <button
-                onClick={() => handleRunSample('brown_spot', 'sample_paddy_brown_spot.jpg')}
-                className="text-left px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold hover:bg-amber-500/20 transition-colors cursor-pointer"
-              >
-                Paddy — Brown Spot (Medium · 91%)
-              </button>
-              <button
-                onClick={() => handleRunSample('bacterial_blight', 'sample_paddy_bacterial_blight.jpg')}
-                className="text-left px-3 py-2 rounded-xl bg-orange-500/10 border border-orange-500/25 text-orange-400 text-xs font-semibold hover:bg-orange-500/20 transition-colors cursor-pointer"
-              >
-                Paddy — Bacterial Leaf Blight (High · 88%)
-              </button>
-              <button
-                onClick={() => handleRunSample('healthy', 'sample_healthy_rice.jpg')}
-                className="text-left px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition-colors cursor-pointer"
-              >
-                Paddy — Healthy Leaf (Low · 95%)
-              </button>
-              <button
-                onClick={() => handleRunSample('low_confidence', 'sample_blurry_leaf.jpg')}
-                className="text-left px-3 py-2 rounded-xl bg-amber-500/5 border border-amber-500/20 text-amber-300 text-xs font-semibold hover:bg-amber-500/15 transition-colors cursor-pointer"
-              >
-                Blurry Leaf (&lt;70% Confidence Safety Guardrail)
-              </button>
-              <button
-                onClick={() => handleRunSample('invalid', 'sample_non_leaf.jpg')}
-                className="text-left px-3 py-2 rounded-xl bg-slate-800/60 border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                Non-Leaf Photo (Validation Reject Test)
-              </button>
-            </div>
-          </div>
 
-          <div className="glass rounded-2xl p-5 space-y-3 border border-slate-800/50">
-            <div className="flex items-center gap-2">
-              <Eye className="w-4 h-4 text-emerald-400" />
-              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                {t.disease_criteria}
-              </span>
-            </div>
-            <ul className="space-y-1.5 text-[11px] text-slate-400 leading-relaxed">
-              {[
-                'Single crop leaf — clearly visible',
-                'In focus and well-lit',
-                'No animals, vehicles, or people',
-                'JPG, PNG or WebP format, under 8 MB',
-                'Confidence ≥ 70% required; low confidence routes to KVK'
-              ].map((req, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <span className="text-emerald-400 mt-0.5">✓</span>
-                  {req}
-                </li>
+            <div className="grid grid-cols-2 gap-2.5">
+              {SAMPLE_CARDS.map((card) => (
+                <button
+                  key={card.type}
+                  type="button"
+                  onClick={() => void handleRunSample(card.type, card.label)}
+                  className="text-left p-2.5 rounded-2xl border transition-all hover:-translate-y-0.5 cursor-pointer flex flex-col gap-2"
+                  style={{ background: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <img
+                    src={generateSampleLeafSvgDataUrl(card.type)}
+                    alt={card.label}
+                    className="w-full h-16 object-cover rounded-xl"
+                  />
+                  <div>
+                    <p className="text-xs font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>
+                      {card.label}
+                    </p>
+                    <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${card.badgeClass}`}>
+                      {card.tag}
+                    </span>
+                  </div>
+                </button>
               ))}
-            </ul>
+            </div>
           </div>
         </div>
 
-        <div className="xl:col-span-3">
+        {/* Right: AI Check & Prescription Care Sheet */}
+        <div className="xl:col-span-7">
           {state.status === 'idle' && (
-            <div className="glass rounded-2xl p-8 min-h-[380px] flex flex-col items-center justify-center text-center border border-slate-800/50">
-              <Leaf className="w-14 h-14 text-slate-600 mb-4" />
-              <h4 className="text-sm font-semibold text-slate-400 mb-2">{t.disease_awaiting}</h4>
-              <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
-                Upload a clear photo of a single crop leaf or test any of the 6 Odisha paddy leaf samples on the left.
+            <div className="agri-card p-10 min-h-[440px] flex flex-col items-center justify-center text-center space-y-4">
+              <div
+                className="w-20 h-20 rounded-full flex items-center justify-center"
+                style={{ background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }}
+              >
+                <Leaf className="w-10 h-10" />
+              </div>
+              <h3 className="text-xl font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+                {t.disease_awaiting}
+              </h3>
+              <p className="text-sm sm:text-base max-w-md leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                {t.disease_subtitle}
               </p>
             </div>
           )}
 
           {state.status === 'analyzing' && (
-            <div className="glass rounded-2xl p-8 min-h-[380px] flex flex-col items-center justify-center space-y-5 border border-slate-800/50">
-              <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-              <div className="text-center">
-                <span className="font-semibold text-sm block" style={{ color: 'var(--text-primary)' }}>
-                  {state.stage === 'validating' ? 'Stage 1 — Image Validation' : 'Stage 2 — Disease Diagnosis'}
-                </span>
-                <span className="text-xs text-slate-400 mt-1 block">
-                  {state.stage === 'validating'
-                    ? 'Gemini Vision is checking whether the image contains a valid crop leaf…'
-                    : 'Analyzing disease patterns, infection sites, and severity levels…'}
-                </span>
-              </div>
-              <div className="flex gap-1.5">
-                {['validation', 'diagnosis'].map((step, i) => (
-                  <div
-                    key={step}
-                    className={`h-1.5 rounded-full transition-all ${
-                      (state.stage === 'validating' && i === 0) || state.stage === 'diagnosing'
-                        ? 'bg-emerald-400 w-16'
-                        : 'bg-slate-800 w-8'
-                    }`}
-                  />
-                ))}
-              </div>
+            <div className="agri-card p-10 min-h-[440px] flex flex-col items-center justify-center text-center space-y-4">
+              <div className="w-14 h-14 border-4 border-emerald-700 border-t-transparent rounded-full animate-spin" />
+              <h3 className="text-lg font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+                {state.stage === 'validating' ? 'Checking your leaf photo...' : 'Finding crop issue and care plan...'}
+              </h3>
             </div>
           )}
 
           {state.status === 'rejected' && (
-            <div className="glass rounded-2xl p-8 min-h-[380px] flex flex-col items-center text-center space-y-5 border border-red-500/20 bg-red-500/5">
-              <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
-                <XCircle className="w-9 h-9" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>{state.rejection.title}</h3>
-                {state.rejection.detectedObject && (
-                  <p className="text-xs text-red-400 font-semibold mt-1 uppercase tracking-wider">
-                    Detected: {state.rejection.detectedObject}
-                  </p>
-                )}
-              </div>
-              <div className="bg-slate-950/40 rounded-xl p-4 text-left space-y-2 w-full max-w-sm">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Reasons for Rejection:</p>
-                <ul className="space-y-1">
-                  {state.rejection.reasons.map((r, i) => (
-                    <li key={i} className="text-xs text-slate-300 flex items-start gap-2">
-                      <span className="text-red-400 shrink-0">•</span> {r}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <div className="agri-card p-8 border-red-500/30 bg-red-500/5 min-h-[420px] flex flex-col items-center justify-center text-center space-y-4">
+              <XCircle className="w-14 h-14 text-red-600" />
+              <h3 className="text-xl font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+                {state.rejection.title}
+              </h3>
+              <ul className="space-y-1.5 text-sm text-left max-w-md" style={{ color: 'var(--text-secondary)' }}>
+                {state.rejection.reasons.map((r, i) => (
+                  <li key={i}>• {r}</li>
+                ))}
+              </ul>
               <button
+                type="button"
                 onClick={resetState}
-                className="px-5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-white transition-colors cursor-pointer"
+                className="agri-pill-btn px-6 py-3 text-white text-sm font-bold"
+                style={{ background: 'var(--bg-hero)' }}
               >
-                Upload Another Image
+                {t.disease_new_analysis}
               </button>
             </div>
           )}
 
           {state.status === 'uncertain' && (
-            <div className="glass rounded-2xl p-8 min-h-[380px] flex flex-col items-center text-center space-y-5 border border-amber-500/20 bg-amber-500/5">
-              <div className="w-16 h-16 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                <AlertTriangle className="w-9 h-9" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Low Confidence — Safety Guardrail</h3>
-                <p className="text-xs text-amber-400 font-semibold mt-1 uppercase tracking-wider">Confidence below 70% — Escalate to KVK</p>
-              </div>
-              <p className="text-sm text-slate-300 max-w-sm leading-relaxed">{state.message}</p>
-              <div className="flex flex-wrap gap-2.5 justify-center">
+            <div className="agri-card p-8 border-amber-500/30 bg-amber-500/5 min-h-[420px] flex flex-col items-center justify-center text-center space-y-4">
+              <AlertTriangle className="w-14 h-14 text-amber-600" />
+              <h3 className="text-xl font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+                Photo Not Clear Enough
+              </h3>
+              <p className="text-sm sm:text-base max-w-md leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                {state.message}
+              </p>
+              <div className="flex flex-wrap gap-3 justify-center">
                 <button
-                  onClick={() => handleEscalateKvk('Low-confidence leaf scan (<70%)')}
+                  type="button"
+                  onClick={() => handleEscalateKvk('Unclear leaf photo (<70% sure)')}
                   disabled={kvkEscalated}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-500/15 border border-amber-500/30 rounded-xl text-xs font-semibold text-amber-400 hover:bg-amber-500/25 disabled:opacity-60 cursor-pointer"
+                  className="agri-pill-btn px-5 py-3 bg-amber-600 hover:bg-amber-700 text-sm font-bold text-white disabled:opacity-60"
                 >
-                  <UserCheck className="w-3.5 h-3.5" />
-                  {kvkEscalated ? 'KVK Officer Notified ✓' : t.disease_escalate_kvk}
+                  <UserCheck className="w-4 h-4" />
+                  {kvkEscalated ? 'Sent to KVK Expert ✓' : t.disease_escalate_kvk}
                 </button>
                 <button
+                  type="button"
                   onClick={resetState}
-                  className="px-5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-white transition-colors cursor-pointer"
+                  className="agri-pill-btn px-5 py-3 border text-sm font-bold"
+                  style={{ borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
                 >
-                  Upload Clearer Image
+                  {t.disease_new_analysis}
                 </button>
               </div>
             </div>
           )}
 
           {state.status === 'error' && (
-            <div className="glass rounded-2xl p-8 min-h-[380px] flex flex-col items-center text-center space-y-4 border border-red-500/20 bg-red-500/5">
-              <div className="w-14 h-14 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
-                <AlertTriangle className="w-8 h-8" />
-              </div>
-              <h3 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Error</h3>
-              <p className="text-xs text-slate-300 max-w-sm leading-relaxed">{state.message}</p>
+            <div className="agri-card p-8 border-red-500/30 bg-red-500/5 min-h-[420px] flex flex-col items-center justify-center text-center space-y-4">
+              <AlertTriangle className="w-12 h-12 text-red-600" />
+              <p className="text-sm sm:text-base" style={{ color: 'var(--text-secondary)' }}>{state.message}</p>
               <button
+                type="button"
                 onClick={resetState}
-                className="px-5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-white transition-colors cursor-pointer"
+                className="agri-pill-btn px-6 py-3 text-white text-sm font-bold"
+                style={{ background: 'var(--bg-hero)' }}
               >
-                Try Again
+                {t.disease_new_analysis}
               </button>
             </div>
           )}
 
           {state.status === 'success' && (
-            <div className="glass rounded-2xl p-5 sm:p-6 space-y-6 border border-slate-800/50">
-              <div className="flex justify-between items-start gap-4 flex-wrap">
+            <div className="agri-card overflow-hidden">
+              {/* Top Botanical Banner of Prescription Card */}
+              <div
+                className="p-6 text-white flex flex-wrap items-center justify-between gap-4"
+                style={{ background: 'linear-gradient(135deg, var(--bg-hero) 0%, var(--bg-hero-soft) 100%)' }}
+              >
                 <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span
-                      className={`text-[10px] border px-2.5 py-0.5 rounded-full font-bold uppercase ${
-                        state.result.severity === 'High'
-                          ? 'bg-red-500/10 border-red-500/30 text-red-400'
-                          : state.result.severity === 'Medium'
-                            ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-                            : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                      }`}
-                    >
-                      {state.result.severity} Severity
-                    </span>
-                    <span className="text-[10px] border px-2.5 py-0.5 rounded-full font-semibold bg-slate-900/60 border-slate-700 text-slate-300">
-                      {state.mode === 'live' ? 'Gemini Vision Live' : 'Demo Sample Mode'}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-bold mt-2" style={{ color: 'var(--text-primary)' }}>{state.result.diseaseName}</h3>
-                  <span className="text-[10px] text-slate-400 font-semibold block mt-0.5">
-                    Crop: {state.result.crop}
+                  <span
+                    className={`text-xs px-3 py-1 rounded-full font-extrabold uppercase inline-block mb-2 ${
+                      state.result.severity === 'High'
+                        ? 'bg-red-500 text-white'
+                        : state.result.severity === 'Medium'
+                          ? 'bg-amber-400 text-slate-900'
+                          : 'bg-emerald-300 text-slate-900'
+                    }`}
+                  >
+                    {state.result.severity} Risk
                   </span>
+                  <h2 className="text-2xl font-extrabold font-display">{state.result.diseaseName}</h2>
+                  <p className="text-xs sm:text-sm text-emerald-100 mt-0.5 flex items-center gap-1.5">
+                    <Sprout className="w-4 h-4" /> Crop: {state.result.crop}
+                  </p>
                 </div>
 
-                <div className="flex flex-col items-center">
-                  <div className="relative w-14 h-14">
-                    <svg viewBox="0 0 36 36" className="w-14 h-14 -rotate-90">
-                      <circle cx="18" cy="18" r="14" fill="none" stroke="#1e293b" strokeWidth="3" />
-                      <circle
-                        cx="18"
-                        cy="18"
-                        r="14"
-                        fill="none"
-                        stroke={state.result.confidence >= 90 ? '#10b981' : state.result.confidence >= 75 ? '#f59e0b' : '#ef4444'}
-                        strokeWidth="3"
-                        strokeDasharray={`${state.result.confidence * 0.88} 88`}
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                      {state.result.confidence}%
-                    </span>
-                  </div>
-                  <span className="text-[9px] text-slate-500 mt-1 uppercase tracking-wider">{t.dash_confidence}</span>
+                <div className="px-5 py-3 rounded-2xl bg-black/25 border border-white/15 text-center">
+                  <span className="text-2xl font-extrabold font-display block">{state.result.confidence}%</span>
+                  <span className="text-xs text-emerald-100 font-semibold">{t.dash_confidence}</span>
                 </div>
               </div>
 
-              <div className="space-y-4 text-xs">
-                <div>
-                  <span className="text-slate-400 font-bold block mb-1">Explanation</span>
-                  <p className="text-slate-300 leading-relaxed">{state.result.explanation}</p>
+              <div className="p-6 space-y-5">
+                {odiaVoiceWarning && (
+                  <div className="p-3.5 rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-200">
+                    {t.voice_odia_unavailable}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="agri-clay p-4 space-y-1">
+                    <span className="text-xs font-extrabold uppercase tracking-wide" style={{ color: 'var(--brand-primary)' }}>
+                      What We Found
+                    </span>
+                    <p className="text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                      {state.result.explanation}
+                    </p>
+                  </div>
+
+                  <div className="agri-clay p-4 space-y-1">
+                    <span className="text-xs font-extrabold uppercase tracking-wide" style={{ color: 'var(--brand-harvest)' }}>
+                      What To Spray / Do
+                    </span>
+                    <p className="text-sm leading-relaxed font-medium" style={{ color: 'var(--text-primary)' }}>
+                      {state.result.treatment}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-slate-400 font-bold block mb-1">Fertilizers & Pesticides</span>
-                  <p className="text-emerald-400 font-semibold leading-relaxed">{state.result.recommendation}</p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl border" style={{ background: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}>
+                    <span className="text-xs font-extrabold uppercase tracking-wide block mb-1" style={{ color: 'var(--brand-primary)' }}>
+                      Fertilizer Care
+                    </span>
+                    <p className="text-sm font-semibold leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                      {state.result.recommendation}
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl border" style={{ background: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}>
+                    <span className="text-xs font-extrabold uppercase tracking-wide block mb-1" style={{ color: 'var(--text-muted)' }}>
+                      How To Prevent Next Time
+                    </span>
+                    <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {state.result.prevention}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-slate-400 font-bold block mb-1">Treatment Plan</span>
-                  <p className="text-slate-300 leading-relaxed">{state.result.treatment}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-bold block mb-1">Preventive Measures</span>
-                  <p className="text-slate-300 leading-relaxed">{state.result.prevention}</p>
-                </div>
-                <div className="p-3 bg-amber-500/5 border border-amber-500/20 rounded-xl flex gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                  <div className="text-[11px] text-slate-300">
-                    <strong className="text-amber-400">Weather Impact: </strong>
+
+                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-3">
+                  <CloudSun className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>Weather Note: </strong>
                     {state.result.weatherImpact}
                   </div>
                 </div>
-              </div>
 
-              <div className="pt-4 border-t border-slate-800 flex gap-2.5 justify-end flex-wrap">
-                <button
-                  onClick={() => handleVoiceExplain(state.result)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs font-semibold text-emerald-400 hover:bg-emerald-500/20 transition-colors cursor-pointer"
-                >
-                  <Volume2 className="w-3.5 h-3.5" /> {t.disease_speak}
-                </button>
-                <button
-                  onClick={() => handleEscalateKvk(`${state.result.diseaseName} (${state.result.confidence}% confidence)`)}
-                  disabled={kvkEscalated}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs font-semibold text-amber-400 hover:bg-amber-500/20 disabled:opacity-60 transition-colors cursor-pointer"
-                >
-                  <UserCheck className="w-3.5 h-3.5" />
-                  {kvkEscalated ? 'KVK Officer Notified ✓' : t.disease_escalate_kvk}
-                </button>
-                <button
-                  onClick={() => handleDownloadReport(state.result)}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-white hover:border-slate-700 transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" /> {t.disease_download}
-                </button>
-                <button
-                  onClick={resetState}
-                  className="px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-colors cursor-pointer"
-                >
-                  {t.disease_new_analysis}
-                </button>
+                <div className="pt-3 border-t flex gap-2.5 justify-end flex-wrap" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <button
+                    type="button"
+                    onClick={() => void handleVoiceExplain(state.result)}
+                    className="agri-pill-btn px-4 py-2.5 text-white text-xs sm:text-sm font-bold"
+                    style={{ background: 'var(--bg-hero)' }}
+                  >
+                    <Volume2 className="w-4 h-4" /> {t.disease_speak}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleEscalateKvk(`${state.result.diseaseName} (${state.result.confidence}%)`)}
+                    disabled={kvkEscalated}
+                    className="agri-pill-btn px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold disabled:opacity-60"
+                  >
+                    <UserCheck className="w-4 h-4" />
+                    {kvkEscalated ? 'Sent to KVK Expert ✓' : t.disease_escalate_kvk}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadReport(state.result)}
+                    className="agri-pill-btn px-4 py-2.5 border text-xs sm:text-sm font-bold"
+                    style={{ borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                  >
+                    <Download className="w-4 h-4" /> {t.disease_download}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetState}
+                    className="agri-pill-btn px-4 py-2.5 border text-xs sm:text-sm font-semibold"
+                    style={{ borderColor: 'var(--border-muted)', color: 'var(--text-secondary)' }}
+                  >
+                    {t.disease_new_analysis}
+                  </button>
+                </div>
               </div>
             </div>
           )}

@@ -4,68 +4,78 @@ import { useApp } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
 
 export const NotificationsCenter: React.FC = () => {
-  const { notifications, archiveNotifications, user } = useApp();
-  const t = useTranslations(user?.language || 'English');
-
-  const handleClearAll = () => {
-    archiveNotifications();
-  };
+  const { notifications, archiveNotifications, language } = useApp();
+  const t = useTranslations(language);
 
   const typeConfig = {
-    alert:   { icon: AlertTriangle, bg: 'bg-red-500/10',     border: 'border-red-500/20',     text: 'text-red-400'   },
-    warning: { icon: AlertTriangle, bg: 'bg-amber-500/10',   border: 'border-amber-500/20',   text: 'text-amber-400' },
-    success: { icon: ShieldCheck,   bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-400'},
-    info:    { icon: Info,          bg: 'bg-sky-500/10',     border: 'border-sky-500/20',     text: 'text-sky-400'   },
+    alert: { icon: AlertTriangle, bg: 'bg-red-500/12', border: 'border-red-500/25', text: 'text-red-600' },
+    warning: { icon: AlertTriangle, bg: 'bg-amber-500/12', border: 'border-amber-500/25', text: 'text-amber-700' },
+    success: { icon: ShieldCheck, bg: 'bg-emerald-700/12', border: 'border-emerald-700/25', text: 'text-emerald-700' },
+    info: { icon: Info, bg: 'bg-teal-500/12', border: 'border-teal-500/25', text: 'text-teal-700' }
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 overflow-y-auto max-h-[calc(100vh-80px)] max-w-4xl mx-auto">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="max-w-4xl mx-auto space-y-6 animate-soft-rise">
+      <div className="agri-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.notif_title}</h2>
-          <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{t.notif_subtitle}</p>
+          <span
+            className="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full inline-flex items-center gap-1.5 mb-2"
+            style={{ background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }}
+          >
+            <Bell className="w-3.5 h-3.5" />
+            Farm Reminders
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+            {t.notif_title}
+          </h1>
+          <p className="text-sm sm:text-base mt-1" style={{ color: 'var(--text-secondary)' }}>
+            {t.notif_subtitle}
+          </p>
         </div>
+
         <button
-          onClick={handleClearAll}
-          className="border font-bold text-xs py-2 px-4 rounded-xl transition-all flex items-center gap-1.5 hover:text-white hover:border-slate-600"
-          style={{ borderColor: 'var(--border-muted)', color: 'var(--text-secondary)', background: 'var(--bg-elevated)' }}
+          type="button"
+          onClick={archiveNotifications}
+          className="agri-pill-btn border font-bold text-xs sm:text-sm py-2.5 px-4 self-start sm:self-center"
+          style={{ borderColor: 'var(--border-muted)', color: 'var(--text-primary)', background: 'var(--bg-elevated)' }}
         >
           <Trash2 className="w-4 h-4" />
           {t.notif_archive}
         </button>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         {notifications.length > 0 ? (
           notifications.map((n) => {
             const cfg = typeConfig[n.type] || typeConfig.info;
             const Icon = cfg.icon;
             return (
-              <div
-                key={n.id}
-                className={`glass rounded-2xl p-5 border flex items-start gap-4 transition-all ${
-                  !n.read ? 'border-emerald-500/20' : ''
-                }`}
-                style={{ borderColor: n.read ? 'var(--border-subtle)' : undefined }}
-              >
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${cfg.bg} ${cfg.border} ${cfg.text}`}>
-                  <Icon className="w-4 h-4" />
+              <div key={n.id} className="agri-card p-5 flex items-start gap-4">
+                <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${cfg.bg} ${cfg.border} ${cfg.text}`}>
+                  <Icon className="w-5 h-5" />
                 </div>
-                <div className="flex-1 space-y-1">
-                  <div className="flex justify-between items-center gap-4 flex-wrap">
-                    <h3 className="text-xs font-bold tracking-wide" style={{ color: 'var(--text-primary)' }}>{n.title}</h3>
-                    <span className="text-[9px] font-semibold" style={{ color: 'var(--text-muted)' }}>{n.time}</span>
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex justify-between items-center gap-3 flex-wrap">
+                    <h2 className="text-base font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+                      {n.title}
+                    </h2>
+                    <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                      {n.time}
+                    </span>
                   </div>
-                  <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{n.description}</p>
+                  <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    {n.description}
+                  </p>
                 </div>
               </div>
             );
           })
         ) : (
-          <div className="glass rounded-2xl p-8 text-center min-h-[300px] flex flex-col items-center justify-center">
-            <Bell className="w-12 h-12 mb-4 animate-bounce" style={{ color: 'var(--text-muted)' }} />
-            <h4 className="text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>Inbox Archived</h4>
-            <p className="text-[10px] max-w-[200px] leading-relaxed mx-auto" style={{ color: 'var(--text-muted)' }}>{t.notif_empty}</p>
+          <div className="agri-card p-10 text-center min-h-[260px] flex flex-col items-center justify-center">
+            <Bell className="w-12 h-12 mb-3" style={{ color: 'var(--text-muted)' }} />
+            <p className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
+              {t.notif_empty}
+            </p>
           </div>
         )}
       </div>

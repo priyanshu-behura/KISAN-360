@@ -1,64 +1,51 @@
 import React, { useState } from 'react';
 import { Sparkles, FileText, Download, Search, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { useTranslations, type Language } from '../i18n/translations';
+import { useTranslations } from '../i18n/translations';
 
 export const FarmReports: React.FC = () => {
-  const { user, waterSaved, electricitySaved, yieldImprovement, triggerNotification } = useApp();
-  const lang: Language = user?.language || 'English';
-  const t = useTranslations(lang);
+  const { user, language, locationDetails, waterSaved, electricitySaved, yieldImprovement, triggerNotification } = useApp();
+  const t = useTranslations(language);
   const [generating, setGenerating] = useState(false);
   const [reports, setReports] = useState([
-    { id: 'R-9081', date: '01-Jul-2026', type: 'Monthly Audit', size: '14 KB' },
-    { id: 'R-8124', date: '15-Jun-2026', type: 'Irrigation Planner', size: '10 KB' },
+    { id: 'R-9081', date: '01-Jul-2026', type: 'Monthly Farm Summary', size: '14 KB' },
+    { id: 'R-8124', date: '15-Jun-2026', type: 'Water Plan Summary', size: '10 KB' }
   ]);
   const [searchVal, setSearchVal] = useState('');
 
   const handleGenerateReport = () => {
     setGenerating(true);
-    triggerNotification('Report Generator Initialized', 'Gathering IoT telemetry streams and model vectors...', 'info');
-
     setTimeout(() => {
       const newId = `R-${Math.floor(Math.random() * 9000) + 1000}`;
-      const newReport = {
-        id: newId,
-        date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-        type: 'AI Yield Advisory',
-        size: '12 KB'
-      };
-
-      setReports([newReport, ...reports]);
+      setReports([
+        {
+          id: newId,
+          date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+          type: 'Farm Care Summary',
+          size: '12 KB'
+        },
+        ...reports
+      ]);
       setGenerating(false);
-      triggerNotification('AI Report Generated', `Report ${newId} is compiled and ready for download.`, 'success');
-    }, 2500);
+      triggerNotification('Report Ready', `Report ${newId} is ready to download.`, 'success');
+    }, 800);
   };
 
   const handleDownload = (id: string) => {
     const reportText = `
-=============================================
 KISAN ALERT 360° - FARM REPORT SUMMARY
-=============================================
 Report ID: ${id}
 Date: ${new Date().toLocaleDateString()}
-Crop Profile: ${user?.cropType || 'Rice'}
-Farm Acreage: ${user?.farmSize || '4.5 Acres'}
-Location: ${user?.location || 'Bhadrak, Odisha'}
+Farmer: ${user?.name || 'Farmer'}
+Crop: ${user?.cropType || 'Paddy'}
+Field Size: ${user?.farmSize || '2.5 Acres'}
+Location: ${locationDetails?.display || user?.location || 'Not set'}
 
-Resource Conservation Stats:
-----------------------------
-- Total Water Conserved: ${waterSaved} Liters
-- Grid Electricity Saved: ${electricitySaved} kWh
-- Yield Optimization Index: +${yieldImprovement}%
-
-AI Diagnostic Overview:
------------------------
-Soil conditions are optimal. Favorable weather forecasts permit reduced irrigation run times. Disease propagation risk is minimal.
-
-=============================================
-Kisan Alert 360° · Team CodeXTech · Hack for Social Cause Prototype
-=============================================
-    `;
-
+Savings Summary:
+- Water Saved: ${waterSaved} Liters
+- Electricity Saved: ${electricitySaved} kWh
+- Crop Target Improvement: +${yieldImprovement}%
+`;
     const blob = new Blob([reportText], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -66,105 +53,123 @@ Kisan Alert 360° · Team CodeXTech · Hack for Social Cause Prototype
     link.download = `Farm_Report_${id}.txt`;
     link.click();
     URL.revokeObjectURL(url);
-    triggerNotification('File Download Initiated', `File Farm_Report_${id}.txt downloaded successfully.`, 'success');
+    triggerNotification('Downloaded', `Saved Farm_Report_${id}.txt`, 'success');
   };
 
-  const filteredReports = reports.filter(r => 
-    r.id.toLowerCase().includes(searchVal.toLowerCase()) ||
-    r.type.toLowerCase().includes(searchVal.toLowerCase())
+  const filteredReports = reports.filter(
+    (r) => r.id.toLowerCase().includes(searchVal.toLowerCase()) || r.type.toLowerCase().includes(searchVal.toLowerCase())
   );
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 overflow-y-auto max-h-[calc(100vh-80px)]">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-6 animate-soft-rise">
+      {/* Header Banner */}
+      <div className="agri-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.reports_title}</h2>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>{t.reports_subtitle}</p>
+          <span
+            className="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full inline-flex items-center gap-1.5 mb-2"
+            style={{ background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            Downloadable KVK Summaries
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+            {t.reports_title}
+          </h1>
+          <p className="text-sm sm:text-base mt-1" style={{ color: 'var(--text-secondary)' }}>
+            {t.reports_subtitle}
+          </p>
         </div>
 
         <button
+          type="button"
           onClick={handleGenerateReport}
           disabled={generating}
-          className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs py-2.5 px-4 rounded-xl transition-all flex items-center gap-2 cursor-pointer"
+          className="agri-pill-btn px-5 py-3 text-white font-bold text-sm shrink-0"
+          style={{ background: 'var(--bg-hero)' }}
         >
           <Sparkles className="w-4 h-4" />
-          {generating ? 'Compiling AI Summary...' : t.reports_generate}
+          {generating ? 'Making Report...' : t.reports_generate}
         </button>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-        {/* Reports History Feed */}
-        <div className="xl:col-span-2 space-y-4">
-          <div className="flex justify-between items-center bg-slate-950/60 p-4 rounded-xl border border-slate-900">
-            <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Reports Log</span>
-            <div className="relative">
-              <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-450" />
-              <input 
-                type="text" 
-                placeholder="Search logs..." 
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="xl:col-span-8 space-y-4">
+          <div className="agri-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+              Saved Reports ({filteredReports.length})
+            </span>
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-3.5 top-3 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+              <input
+                type="text"
+                placeholder="Search reports..."
                 value={searchVal}
                 onChange={(e) => setSearchVal(e.target.value)}
-                className="bg-slate-900 border border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
+                className="w-full border rounded-2xl py-2.5 pl-10 pr-4 text-sm"
+                style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
               />
             </div>
           </div>
 
           <div className="space-y-3">
             {filteredReports.map((r) => (
-              <div key={r.id} className="glass rounded-xl p-4 border border-slate-850 flex items-center justify-between gap-4 bg-slate-900/20">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                    <FileText className="w-4.5 h-4.5" />
+              <div key={r.id} className="agri-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div
+                    className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+                    style={{ background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }}
+                  >
+                    <FileText className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-white block">{r.type} ({r.id})</span>
-                    <span className="text-[9px] text-slate-550 block mt-0.5">{r.date} • {r.size}</span>
+                    <span className="text-base font-extrabold font-display block" style={{ color: 'var(--text-primary)' }}>
+                      {r.type} ({r.id})
+                    </span>
+                    <span className="text-xs font-medium block mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                      {r.date} · {r.size}
+                    </span>
                   </div>
                 </div>
 
-                <button 
+                <button
+                  type="button"
                   onClick={() => handleDownload(r.id)}
-                  className="p-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-400 hover:text-white"
-                  title="Download File"
+                  className="agri-pill-btn px-4 py-2.5 border text-xs sm:text-sm font-bold self-start sm:self-center"
+                  style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
+                  {t.reports_download}
                 </button>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Quick analytics summary card */}
-        <div>
-          <div className="glass-card p-6 border border-slate-800 rounded-3xl space-y-6">
-            <div>
-              <span className="text-[10px] text-slate-550 font-bold uppercase tracking-widest block">Resource Savings Summary</span>
-              <h3 className="text-sm font-bold text-white mt-1">Telemetry Metrics</h3>
+        <aside className="xl:col-span-4 agri-card p-6 space-y-5">
+          <h2 className="text-lg font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+            Quick Totals
+          </h2>
+          <div className="space-y-3 text-sm">
+            <div className="p-3.5 rounded-2xl border flex justify-between items-center" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+              <span className="font-semibold" style={{ color: 'var(--text-secondary)' }}>Water Saved</span>
+              <span className="font-extrabold" style={{ color: 'var(--brand-primary)' }}>{waterSaved.toLocaleString()} L</span>
             </div>
-
-            <div className="space-y-4">
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-slate-400">Water Conserved</span>
-                <span className="font-bold text-emerald-450">{waterSaved.toLocaleString()} L</span>
-              </div>
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-slate-400">Grid Power Savings</span>
-                <span className="font-bold text-emerald-450">{electricitySaved} kWh</span>
-              </div>
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-slate-400">Yield Index Growth</span>
-                <span className="font-bold text-emerald-450">+{yieldImprovement}%</span>
-              </div>
+            <div className="p-3.5 rounded-2xl border flex justify-between items-center" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+              <span className="font-semibold" style={{ color: 'var(--text-secondary)' }}>Electricity Saved</span>
+              <span className="font-extrabold" style={{ color: 'var(--brand-primary)' }}>{electricitySaved} kWh</span>
             </div>
-
-            <div className="p-3 bg-red-500/5 border border-red-500/15 rounded-xl flex gap-2">
-              <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-              <p className="text-[10px] text-slate-400 leading-normal">
-                Demo farm reports compile simulated sensor telemetry and resource savings aligned with KVK & Odisha agricultural review formats.
-              </p>
+            <div className="p-3.5 rounded-2xl border flex justify-between items-center" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+              <span className="font-semibold" style={{ color: 'var(--text-secondary)' }}>Crop Growth Target</span>
+              <span className="font-extrabold" style={{ color: 'var(--brand-primary)' }}>+{yieldImprovement}%</span>
             </div>
           </div>
-        </div>
+
+          <div className="agri-clay p-4 flex gap-2.5 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--brand-primary)' }} />
+            <p>You can download these summaries to share with your KVK officer or local FPO.</p>
+          </div>
+        </aside>
       </div>
     </div>
   );

@@ -1,97 +1,102 @@
-import React, { useState } from 'react';
-import { User, Phone, MapPin, Leaf, Landmark, Save } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { User, Phone, Leaf, Landmark, Save, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
+import { LocationCard } from './LocationCard';
 
 export const FarmerProfile: React.FC = () => {
-  const { user, updateUserProfile, triggerNotification } = useApp();
-  const t = useTranslations(user?.language || 'English');
+  const { user, language, locationDetails, updateUserProfile, triggerNotification } = useApp();
+  const t = useTranslations(language);
 
   const [formData, setFormData] = useState({
-    name: user?.name || 'Ramesh Patel',
-    phone: user?.phone || '+91 98765 43210',
-    cropType: user?.cropType || 'Rice (Basmati)',
-    farmSize: user?.farmSize || '4.5 Acres',
-    location: user?.location || 'Bhadrak, Odisha',
+    name: user?.name || '',
+    phone: user?.phone || '',
+    cropType: user?.cropType || 'Paddy (Swarna)',
+    farmSize: user?.farmSize || '2.5 Acres',
+    location: locationDetails?.display || user?.location || ''
   });
+
+  useEffect(() => {
+    setFormData((prev) => ({
+      ...prev,
+      name: user?.name || prev.name,
+      phone: user?.phone || prev.phone,
+      cropType: user?.cropType || prev.cropType,
+      farmSize: user?.farmSize || prev.farmSize,
+      location: locationDetails?.display || user?.location || prev.location
+    }));
+  }, [user, locationDetails]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     updateUserProfile(formData);
-    triggerNotification('Profile Updated', 'Farmer credentials and cropping patterns saved.', 'success');
-  };
-
-  const fieldStyle = {
-    background: 'var(--input-bg)',
-    color: 'var(--text-primary)',
-    borderColor: 'var(--border-muted)'
+    triggerNotification('Details Saved', 'Your farming details have been updated.', 'success');
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 overflow-y-auto max-h-[calc(100vh-80px)] max-w-3xl mx-auto">
-      <div>
-        <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{t.profile_title}</h2>
-        <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{t.profile_subtitle}</p>
-      </div>
-
-      <form onSubmit={handleSave} className="glass-card p-6 border rounded-3xl space-y-6" style={{ borderColor: 'var(--border-subtle)' }}>
-        <div className="flex items-center gap-4 border-b pb-6 mb-6" style={{ borderColor: 'var(--border-subtle)' }}>
-          <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-xl glow-green shrink-0">
-            {formData.name.charAt(0)}
+    <div className="max-w-4xl mx-auto space-y-6 animate-soft-rise">
+      {/* Header Banner */}
+      <div
+        className="rounded-3xl p-6 sm:p-7 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md"
+        style={{ background: 'linear-gradient(135deg, var(--bg-hero) 0%, var(--bg-hero-soft) 100%)' }}
+      >
+        <div className="flex items-center gap-4">
+          <div className="w-16 h-16 rounded-2xl bg-amber-400 text-slate-900 flex items-center justify-center font-extrabold text-2xl shrink-0 shadow-sm">
+            {formData.name.charAt(0) || 'K'}
           </div>
           <div>
-            <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{formData.name}</h3>
-            <p className="text-[10px] text-emerald-400 font-semibold uppercase tracking-wider mt-0.5">{formData.cropType} • Verified Owner</p>
+            <h1 className="text-2xl font-extrabold font-display">{t.profile_title}</h1>
+            <p className="text-sm text-emerald-100 mt-0.5">{t.profile_subtitle}</p>
           </div>
         </div>
+        <span className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white/15 text-amber-200 self-start sm:self-center">
+          {formData.cropType}
+        </span>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      {/* Real Location Card ("Aapki Jagah") */}
+      <LocationCard />
+
+      <form onSubmit={handleSave} className="agri-card p-6 space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {[
-            { label: t.profile_name, key: 'name', icon: User, type: 'text' },
-            { label: t.profile_phone, key: 'phone', icon: Phone, type: 'text' },
-            { label: t.profile_crop, key: 'cropType', icon: Leaf, type: 'text' },
-            { label: t.profile_farm_size, key: 'farmSize', icon: Landmark, type: 'text' },
-          ].map(({ label, key, icon: Icon, type }) => (
-            <div key={key} className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-wider block" style={{ color: 'var(--text-muted)' }}>{label}</label>
+            { label: t.profile_name, key: 'name', icon: User },
+            { label: t.profile_phone, key: 'phone', icon: Phone },
+            { label: t.profile_crop, key: 'cropType', icon: Leaf },
+            { label: t.profile_farm_size, key: 'farmSize', icon: Landmark }
+          ].map(({ label, key, icon: Icon }) => (
+            <div key={key} className="space-y-1.5">
+              <label className="text-xs font-bold block" style={{ color: 'var(--text-secondary)' }}>
+                {label}
+              </label>
               <div className="relative">
-                <Icon className="absolute left-3 top-3 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                <Icon className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
                 <input
-                  type={type}
+                  type="text"
                   value={(formData as any)[key]}
                   onChange={(e) => setFormData({ ...formData, [key]: e.target.value })}
-                  className="w-full border rounded-xl py-2.5 pl-10 pr-4 text-xs focus:outline-none focus:border-emerald-500/50"
-                  style={fieldStyle}
+                  className="w-full border rounded-2xl py-3 pl-10 pr-4 text-sm font-medium focus:outline-none"
+                  style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
                   required
                 />
               </div>
             </div>
           ))}
+        </div>
 
-          <div className="space-y-2 md:col-span-2">
-            <label className="text-[10px] font-bold uppercase tracking-wider block" style={{ color: 'var(--text-muted)' }}>{t.profile_location}</label>
-            <div className="relative">
-              <MapPin className="absolute left-3 top-3 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-              <input
-                type="text"
-                value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="w-full border rounded-xl py-2.5 pl-10 pr-4 text-xs focus:outline-none focus:border-emerald-500/50"
-                style={fieldStyle}
-                required
-              />
-            </div>
+        <div className="agri-clay p-4 flex items-start gap-3 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+          <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--brand-primary)' }} />
+          <div>
+            <strong style={{ color: 'var(--text-primary)' }}>Privacy Promise: </strong>
+            Your details stay safe and are used only with your permission to show local weather, crop care, and scheme eligibility.
           </div>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-          <strong className="text-emerald-400">DPDP Act 2023 Privacy Notice:</strong> Minimal farm profile data is stored locally with farmer consent and used only for crop advisories and scheme eligibility matching.
-        </div>
-
-        <div className="pt-6 border-t flex justify-end" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div className="pt-3 border-t flex justify-end" style={{ borderColor: 'var(--border-subtle)' }}>
           <button
             type="submit"
-            className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs py-2.5 px-6 rounded-xl transition-all flex items-center gap-2"
+            className="agri-pill-btn text-white font-bold text-sm py-3 px-6"
+            style={{ background: 'var(--bg-hero)' }}
           >
             <Save className="w-4 h-4" />
             {t.profile_save}

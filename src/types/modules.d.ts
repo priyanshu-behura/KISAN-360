@@ -17,6 +17,7 @@ declare module 'lucide-react' {
   export const Bot: LucideIcon;
   export const Brain: LucideIcon;
   export const Calendar: LucideIcon;
+  export const Check: LucideIcon;
   export const CheckCircle: LucideIcon;
   export const CheckCircle2: LucideIcon;
   export const ChevronDown: LucideIcon;
@@ -30,8 +31,10 @@ declare module 'lucide-react' {
   export const Download: LucideIcon;
   export const Droplet: LucideIcon;
   export const Droplets: LucideIcon;
+  export const Edit3: LucideIcon;
   export const ExternalLink: LucideIcon;
   export const Eye: LucideIcon;
+  export const EyeOff: LucideIcon;
   export const FileBarChart: LucideIcon;
   export const FileText: LucideIcon;
   export const HelpCircle: LucideIcon;
@@ -40,6 +43,8 @@ declare module 'lucide-react' {
   export const Layers: LucideIcon;
   export const LayoutDashboard: LucideIcon;
   export const Leaf: LucideIcon;
+  export const Loader2: LucideIcon;
+  export const Lock: LucideIcon;
   export const LogOut: LucideIcon;
   export const Mail: LucideIcon;
   export const Map: LucideIcon;
@@ -62,6 +67,7 @@ declare module 'lucide-react' {
   export const ShieldAlert: LucideIcon;
   export const ShieldCheck: LucideIcon;
   export const Sparkles: LucideIcon;
+  export const Sprout: LucideIcon;
   export const Star: LucideIcon;
   export const Sun: LucideIcon;
   export const Target: LucideIcon;

@@ -8,7 +8,7 @@ interface Node {
   description: string;
   service: string;
   icon: React.ComponentType<any>;
-  color: string;
+  badgeColor: string;
 }
 
 const architectureNodes: Node[] = [
@@ -19,7 +19,7 @@ const architectureNodes: Node[] = [
     description: 'Collects farmer voice/text queries, crop leaf images, district weather, and simulated soil moisture/NPK telemetry.',
     service: 'React + TypeScript',
     icon: Radio,
-    color: 'border-emerald-500 text-emerald-400 bg-emerald-500/5'
+    badgeColor: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
   },
   {
     id: '2',
@@ -28,7 +28,7 @@ const architectureNodes: Node[] = [
     description: 'Maintains a live model of each farm plot (crop, growth stage, water balance) and updates as the farmer logs outcomes.',
     service: 'Digital Twin Engine',
     icon: Network,
-    color: 'border-sky-500 text-sky-400 bg-sky-500/5'
+    badgeColor: 'bg-teal-500/15 text-teal-800 dark:text-teal-300'
   },
   {
     id: '3',
@@ -37,7 +37,7 @@ const architectureNodes: Node[] = [
     description: 'Secures API keys server-side via Node.js / Vercel Serverless endpoints (/api/voice-assistant, /api/disease-detect) with demo fallback.',
     service: 'Node.js / Vercel API',
     icon: Cpu,
-    color: 'border-teal-500 text-teal-400 bg-teal-500/5'
+    badgeColor: 'bg-sky-500/15 text-sky-800 dark:text-sky-300'
   },
   {
     id: '4',
@@ -46,7 +46,7 @@ const architectureNodes: Node[] = [
     description: 'Stores farmer profiles, plot details, diagnosis records, and community reports (Firebase Auth + Firestore ready).',
     service: 'Firebase / Local Sync',
     icon: Database,
-    color: 'border-amber-500 text-amber-400 bg-amber-500/5'
+    badgeColor: 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
   },
   {
     id: '5',
@@ -55,16 +55,16 @@ const architectureNodes: Node[] = [
     description: 'Validates crop leaf photos, diagnoses pathogens with confidence scores, and generates concise Odia, Hindi, and English guidance.',
     service: 'Gemini 2.5 Flash',
     icon: Sparkles,
-    color: 'border-purple-500 text-purple-400 bg-purple-500/5'
+    badgeColor: 'bg-purple-500/15 text-purple-800 dark:text-purple-300'
   },
   {
     id: '6',
     title: 'Alerts, Schemes & KVK Escalation',
     subtitle: 'Community Warnings & Official Portal Bridge',
     description: 'Broadcasts neighborhood outbreak alerts, routes low-confidence/high-risk cases to KVK officers, and links to official scheme portals.',
-    service: 'Community + KVK + SMS (Planned)',
+    service: 'Community + KVK',
     icon: BellRing,
-    color: 'border-red-500 text-red-400 bg-red-500/5'
+    badgeColor: 'bg-red-500/15 text-red-800 dark:text-red-300'
   }
 ];
 
@@ -72,52 +72,67 @@ export const ArchitectureDiagram: React.FC = () => {
   const [selectedNode, setSelectedNode] = useState<Node>(architectureNodes[0]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 overflow-y-auto max-h-[calc(100vh-80px)]">
-      <div>
-        <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-          Kisan Alert 360° System Architecture
-        </h2>
-        <p className="text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
-          End-to-end data flow aligned with our technical stack: Inputs → Farm Digital Twin → Gemini AI → Alerts & Routine Plan.
+    <div className="space-y-6 animate-soft-rise">
+      <div className="agri-card p-6">
+        <span
+          className="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full inline-block mb-2"
+          style={{ background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }}
+        >
+          System Guide
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+          How Kisan Alert 360° Works
+        </h1>
+        <p className="text-sm sm:text-base mt-1" style={{ color: 'var(--text-secondary)' }}>
+          Simple step-by-step view of how your farm details, photos, and village alerts turn into helpful advice.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 lg:gap-8">
-        <div className="xl:col-span-3 glass rounded-2xl p-6 flex flex-col justify-between min-h-[420px] bg-slate-950/20">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-6">Data Pipeline Flow</span>
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="xl:col-span-7 agri-card p-5 sm:p-6 space-y-4">
+          <span className="text-xs font-extrabold uppercase tracking-wider block" style={{ color: 'var(--brand-primary)' }}>
+            Data Pipeline Flow
+          </span>
 
-          <div className="flex flex-col gap-5 relative">
-            <div className="absolute left-[27px] top-6 bottom-6 w-0.5 border-l border-dashed border-slate-800 -z-10" />
-
-            {architectureNodes.map((node) => {
+          <div className="space-y-3">
+            {architectureNodes.map((node, index) => {
               const Icon = node.icon;
               const isSelected = selectedNode.id === node.id;
               return (
                 <button
                   key={node.id}
+                  type="button"
                   onClick={() => setSelectedNode(node)}
-                  className={`w-full flex items-center gap-4 text-left p-3.5 rounded-2xl border transition-all duration-200 cursor-pointer ${
-                    isSelected
-                      ? 'border-emerald-500/40 bg-emerald-500/[0.06] shadow-[0_0_20px_rgba(16,185,129,0.06)]'
-                      : 'border-slate-800 bg-slate-900/40 hover:border-slate-700'
-                  }`}
+                  className="w-full flex items-center gap-4 text-left p-4 rounded-2xl border transition-all cursor-pointer"
+                  style={{
+                    background: isSelected ? 'var(--bg-elevated)' : 'var(--bg-base)',
+                    borderColor: isSelected ? 'var(--brand-primary)' : 'var(--border-subtle)',
+                    boxShadow: isSelected ? '0 0 0 2px rgba(45,106,79,0.16)' : undefined
+                  }}
                 >
                   <div
-                    className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
-                      isSelected ? 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10' : 'border-slate-800 text-slate-400 bg-slate-950'
-                    }`}
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                    style={
+                      isSelected
+                        ? { background: 'var(--bg-hero)', color: '#ffffff' }
+                        : { background: 'var(--bg-surface)', color: 'var(--brand-primary)' }
+                    }
                   >
                     <Icon className="w-5 h-5" />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-start gap-2">
-                      <h4 className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>{node.title}</h4>
-                      <span className="text-[9px] px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-slate-400 font-semibold shrink-0">
+                    <div className="flex flex-wrap justify-between items-center gap-2">
+                      <h2 className="text-sm font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+                        {index + 1}. {node.title}
+                      </h2>
+                      <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold ${node.badgeColor}`}>
                         {node.service}
                       </span>
                     </div>
-                    <p className="text-[10px] text-slate-400 mt-0.5 truncate">{node.subtitle}</p>
+                    <p className="text-xs mt-1 truncate" style={{ color: 'var(--text-secondary)' }}>
+                      {node.subtitle}
+                    </p>
                   </div>
                 </button>
               );
@@ -125,31 +140,41 @@ export const ArchitectureDiagram: React.FC = () => {
           </div>
         </div>
 
-        <div className="xl:col-span-2 space-y-6">
-          <div className="glass rounded-2xl p-6 space-y-6 bg-slate-900/20 sticky top-6">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Service Inspector</span>
+        <div className="xl:col-span-5">
+          <div className="agri-card p-6 space-y-5 sticky top-24">
+            <span className="text-xs font-extrabold uppercase tracking-wider block" style={{ color: 'var(--text-muted)' }}>
+              Step Details
+            </span>
 
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center ${selectedNode.color}`}>
-                  {React.createElement(selectedNode.icon, { className: 'w-6 h-6' })}
-                </div>
-                <div>
-                  <h3 className="text-sm font-extrabold" style={{ color: 'var(--text-primary)' }}>{selectedNode.title}</h3>
-                  <span className="text-[10px] text-emerald-400 font-semibold">{selectedNode.service}</span>
-                </div>
+            <div className="flex items-center gap-3.5">
+              <div
+                className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+                style={{ background: 'var(--bg-hero)', color: '#ffffff' }}
+              >
+                {React.createElement(selectedNode.icon, { className: 'w-6 h-6' })}
               </div>
-
-              <div className="h-px bg-slate-800" />
-
               <div>
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-bold block mb-1">Functional Description</span>
-                <p className="text-xs text-slate-300 leading-relaxed">{selectedNode.description}</p>
+                <h2 className="text-base font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+                  {selectedNode.title}
+                </h2>
+                <span className="text-xs font-bold" style={{ color: 'var(--brand-primary)' }}>
+                  {selectedNode.service}
+                </span>
               </div>
+            </div>
 
-              <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-xs space-y-2">
-                <span className="text-[10px] text-slate-500 font-bold block uppercase">Payload Schema</span>
-                <pre className="text-[10px] text-emerald-400 font-mono overflow-x-auto leading-relaxed">
+            <div className="agri-clay p-4 space-y-1">
+              <span className="text-xs font-extrabold uppercase" style={{ color: 'var(--brand-primary)' }}>
+                What This Does
+              </span>
+              <p className="text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                {selectedNode.description}
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl text-emerald-50 text-xs space-y-2" style={{ background: 'var(--bg-hero)' }}>
+              <span className="text-[10px] text-amber-300 font-bold block uppercase">Sample Data Structure</span>
+              <pre className="font-mono overflow-x-auto leading-relaxed text-[11px]">
 {selectedNode.id === '1' && `{
   "district": "Bhadrak, Odisha",
   "crop": "Rice (Basmati)",
@@ -182,8 +207,7 @@ POST /api/disease-detect
   "kvk_escalation": true,
   "official_portals": ["pmkisan.gov.in", "cmkisan.odisha.gov.in"]
 }`}
-                </pre>
-              </div>
+              </pre>
             </div>
           </div>
         </div>

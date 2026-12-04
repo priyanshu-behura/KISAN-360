@@ -1,188 +1,618 @@
 import React, { useState } from 'react';
-import { Sparkles, Phone, ShieldCheck, Mail, ArrowRight, User, Users } from 'lucide-react';
-import { DEMO_PERSONAS, useApp } from '../context/AppContext';
+import {
+  Sprout,
+  Phone,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  User,
+  Users,
+  CheckCircle2,
+  AlertCircle
+} from 'lucide-react';
+import { DEMO_PERSONAS, useApp, type Language } from '../context/AppContext';
+import { resetAccountPassword, signInAccount, signUpAccount } from '../utils/authStore';
+
+type AuthMode = 'signin' | 'signup' | 'forgot';
 
 export const Auth: React.FC = () => {
-  const { login } = useApp();
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
-  const [step, setStep] = useState<'phone' | 'otp'>('phone');
+  const { login, loginWithAccount, language, setLanguage } = useApp();
+
+  const [mode, setMode] = useState<AuthMode>('signin');
+  const [fullName, setFullName] = useState('');
+  const [emailOrPhone, setEmailOrPhone] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [showDemoList, setShowDemoList] = useState(false);
 
-  const handlePhoneSubmit = (e: React.FormEvent) => {
+  const switchMode = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    setErrorMsg('');
+    setSuccessMsg('');
+  };
+
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone) return;
+    setErrorMsg('');
+    setSuccessMsg('');
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const res = await signInAccount({
+        identifier: emailOrPhone,
+        password
+      });
+      if (!res.ok) {
+        setErrorMsg(res.message);
+        return;
+      }
+      loginWithAccount(res.profile);
+    } finally {
       setLoading(false);
-      setStep('otp');
-    }, 800);
+    }
   };
 
-  const handleOtpSubmit = (e: React.FormEvent) => {
+  const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!otp) return;
+    setErrorMsg('');
+    setSuccessMsg('');
+
+    if (!fullName.trim()) {
+      setErrorMsg(
+        language === 'Hindi'
+          ? 'कृपया अपना पूरा नाम लिखें।'
+          : language === 'Odia'
+            ? 'ଦୟାକରି ଆପଣଙ୍କ ସମ୍ପୂର୍ଣ୍ଣ ନାମ ଲେଖନ୍ତୁ।'
+            : 'Please enter your full name.'
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      setErrorMsg(
+        language === 'Hindi'
+          ? 'पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।'
+          : language === 'Odia'
+            ? 'ପାସୱାର୍ଡ ଅତି କମରେ ୬ ଅକ୍ଷରର ହେବା ଦରକାର।'
+            : 'Password must be at least 6 characters long.'
+      );
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setErrorMsg(
+        language === 'Hindi'
+          ? 'दोनों पासवर्ड एक जैसे नहीं हैं।'
+          : language === 'Odia'
+            ? 'ଦୁଇଟି ପାସୱାର୍ଡ ସମାନ ନୁହେଁ।'
+            : 'Passwords do not match. Please enter the same password.'
+      );
+      return;
+    }
+
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const res = await signUpAccount({
+        name: fullName,
+        email: emailOrPhone,
+        phone: contactPhone,
+        password,
+        language
+      });
+      if (!res.ok) {
+        setErrorMsg(res.message);
+        return;
+      }
+      loginWithAccount(res.profile);
+    } finally {
       setLoading(false);
-      login('Ramesh Patel', phone);
-    }, 800);
+    }
   };
 
-  const handleGoogleLogin = () => {
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const res = await resetAccountPassword({
+        email: emailOrPhone,
+        newPassword: password
+      });
+      if (!res.ok) {
+        setErrorMsg(res.message);
+        return;
+      }
+      setSuccessMsg(res.message);
+      setPassword('');
+      setConfirmPassword('');
+      setMode('signin');
+    } finally {
       setLoading(false);
-      login('Ramesh Patel', '+91 98765 43210', true);
-    }, 800);
+    }
   };
 
-  const handleGuestLogin = (personaId?: string) => {
+  const handleGuestDemo = (personaId?: string) => {
     login('Ramesh Patel', '+91 98765 43210', true, personaId);
   };
 
+  const labels = {
+    welcome:
+      language === 'Hindi'
+        ? 'अपने खेती खाते में आएं'
+        : language === 'Odia'
+          ? 'ଆପଣଙ୍କ ଚାଷ ଖାତା ଖୋଲନ୍ତୁ'
+          : 'Welcome to Your Farm Companion',
+    signIn: language === 'Hindi' ? 'साइन इन' : language === 'Odia' ? 'ସାଇନ୍ ଇନ୍' : 'Sign In',
+    signUp: language === 'Hindi' ? 'नया खाता बनाएं' : language === 'Odia' ? 'ନୂଆ ଖାତା ଖୋଲନ୍ତୁ' : 'Create Account',
+    forgot: language === 'Hindi' ? 'पासवर्ड भूल गए?' : language === 'Odia' ? 'ପାସୱାର୍ଡ ଭୁଲିଗଲେ?' : 'Forgot Password?',
+    fullName: language === 'Hindi' ? 'पूरा नाम' : language === 'Odia' ? 'ସମ୍ପୂର୍ଣ୍ଣ ନାମ' : 'Full Name',
+    email: language === 'Hindi' ? 'ईमेल पता' : language === 'Odia' ? 'ଇମେଲ୍ ଠିକଣା' : 'Email Address',
+    emailOrMobile:
+      language === 'Hindi'
+        ? 'ईमेल या पंजीकृत मोबाइल नंबर'
+        : language === 'Odia'
+          ? 'ଇମେଲ୍ କିମ୍ବା ମୋବାଇଲ୍ ନମ୍ବର'
+          : 'Email Address (or Registered Mobile)',
+    mobileOptional:
+      language === 'Hindi'
+        ? 'मोबाइल नंबर (संपर्क के लिए - वैकल्पिक)'
+        : language === 'Odia'
+          ? 'ମୋବାଇଲ୍ ନମ୍ବର (ସୂଚନା ପାଇଁ - ଇଚ୍ଛାଧୀନ)'
+          : 'Mobile Number (Contact · Optional)',
+    password: language === 'Hindi' ? 'पासवर्ड' : language === 'Odia' ? 'ପାସୱାର୍ଡ' : 'Password',
+    confirmPassword:
+      language === 'Hindi' ? 'पासवर्ड दोबारा लिखें' : language === 'Odia' ? 'ପାସୱାର୍ଡ ପୁଣି ଲେଖନ୍ତୁ' : 'Confirm Password',
+    newPassword: language === 'Hindi' ? 'नया पासवर्ड (6+ अक्षर)' : language === 'Odia' ? 'ନୂଆ ପାସୱାର୍ଡ (୬+ ଅକ୍ଷର)' : 'New Password (min 6 chars)'
+  };
+
   return (
-    <div className="min-h-screen bg-[#070b13] flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl -z-10 animate-pulse-slow" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-teal-500/5 rounded-full blur-3xl -z-10" />
-
-      <div className="w-full max-w-lg glass rounded-3xl p-6 sm:p-8 relative space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto glow-green">
-            <Sparkles className="w-6 h-6 text-emerald-400" />
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6" style={{ background: 'var(--bg-base)' }}>
+      <div
+        className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 rounded-[28px] overflow-hidden border shadow-xl"
+        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      >
+        {/* Left Deep Forest Green Welcome Panel */}
+        <div className="lg:col-span-5 p-7 sm:p-10 text-white flex flex-col justify-between gap-8" style={{ background: 'var(--bg-hero)' }}>
+          <div className="space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center">
+              <Sprout className="w-6 h-6 text-amber-300" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight font-display">
+              Kisan Alert 360°
+            </h1>
+            <p className="text-sm sm:text-base text-emerald-100 leading-relaxed">
+              {language === 'Hindi'
+                ? 'फसल की सेहत, पानी का प्लान, मौसम और सरकारी योजनाओं का आसान साथी।'
+                : language === 'Odia'
+                  ? 'ଫସଲ ସ୍ୱାସ୍ଥ୍ୟ, ପାଣି ଯୋଜନା, ପାଗ ଏବଂ ସରକାରୀ ଯୋଜନାର ସହଜ ସାଥୀ।'
+                  : 'Simple daily help for crop care, water planning, village alerts, and government schemes.'}
+            </p>
           </div>
-          <h2 className="text-xl font-bold text-white tracking-tight font-sans">Kisan Alert 360°</h2>
-          <p className="text-xs text-slate-400">Multilingual Odisha Farm Companion · Team CodeXTech</p>
-        </div>
 
-        {/* 1-Click Odisha Demo Personas for Judges */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5" />
-              Instant Demo Personas (Simulated Pilot Profiles)
-            </span>
-          </div>
-
-          <div className="space-y-2">
-            {DEMO_PERSONAS.map((persona) => (
-              <button
-                key={persona.id}
-                onClick={() => handleGuestLogin(persona.id)}
-                className="w-full text-left p-3 rounded-2xl bg-emerald-500/5 hover:bg-emerald-500/15 border border-emerald-500/20 hover:border-emerald-500/40 transition-all flex items-center justify-between gap-3 cursor-pointer group"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-white">{persona.profile.name}</span>
-                    <span className="text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 font-bold">
-                      {persona.badge}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1 truncate">{persona.description}</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-emerald-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-              </button>
+          <div className="space-y-3 text-sm text-emerald-100">
+            {[
+              language === 'Hindi'
+                ? 'अंग्रेज़ी, हिन्दी और ଓଡ଼ିଆ में उपलब्ध'
+                : language === 'Odia'
+                  ? 'ଇଂରାଜୀ, ହିନ୍ଦୀ ଏବଂ ଓଡ଼ିଆରେ ଉପଲବ୍ଧ'
+                  : 'Full English, हिन्दी & ଓଡ଼ିଆ support',
+              language === 'Hindi'
+                ? 'आपकी असली जगह के अनुसार मौसम व अलर्ट'
+                : language === 'Odia'
+                  ? 'ଆପଣଙ୍କ ସ୍ଥାନ ଅନୁସାରେ ପାଗ ଓ ସତର୍କତା'
+                  : 'Real village/district weather & alerts',
+              language === 'Hindi'
+                ? 'आपका खाता व खेत डेटा सुरक्षित रहता है'
+                : language === 'Odia'
+                  ? 'ଆପଣଙ୍କ ଖାତା ଓ ଜମି ତଥ୍ୟ ସୁରକ୍ଷିତ ରହେ'
+                  : 'Your saved profile & farm records stay yours'
+            ].map((item, idx) => (
+              <div key={idx} className="flex items-center gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-amber-300 shrink-0" />
+                <span>{item}</span>
+              </div>
             ))}
           </div>
         </div>
 
-        <div className="relative flex py-1 items-center">
-          <div className="flex-grow border-t border-slate-800" />
-          <span className="flex-shrink mx-4 text-[10px] text-slate-500 uppercase font-bold tracking-widest">or sign in with mobile</span>
-          <div className="flex-grow border-t border-slate-800" />
-        </div>
-
-        {step === 'phone' ? (
-          <form onSubmit={handlePhoneSubmit} className="space-y-3">
-            <div>
-              <label htmlFor="phone-input" className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">
-                Mobile Number
-              </label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-3 w-4 h-4 text-slate-500" />
-                <input
-                  id="phone-input"
-                  type="tel"
-                  placeholder="+91 98765 43210"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full bg-slate-900/60 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-xs text-white focus:outline-none focus:border-emerald-500/50"
-                  required
-                />
-              </div>
+        {/* Right Sign-In / Sign-Up Panel */}
+        <div className="lg:col-span-7 p-6 sm:p-10 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+              {labels.welcome}
+            </h2>
+            <div className="flex p-1 rounded-xl border gap-1" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+              {([
+                { id: 'English', label: 'EN' },
+                { id: 'Hindi', label: 'हिन्दी' },
+                { id: 'Odia', label: 'ଓଡ଼ିଆ' }
+              ] as Array<{ id: Language; label: string }>).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setLanguage(opt.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                    language === opt.id ? 'text-white' : ''
+                  }`}
+                  style={language === opt.id ? { background: 'var(--bg-hero)' } : { color: 'var(--text-secondary)' }}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
+          </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              Send OTP Verification
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleOtpSubmit} className="space-y-3">
-            <div>
-              <label htmlFor="otp-input" className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">
-                Enter 6-Digit OTP (Demo: any 6 digits)
-              </label>
-              <div className="relative">
-                <ShieldCheck className="absolute left-3 top-3 w-4 h-4 text-slate-500" />
-                <input
-                  id="otp-input"
-                  type="text"
-                  maxLength={6}
-                  placeholder="123456"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  className="w-full bg-slate-900/60 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-xs text-white focus:outline-none focus:border-emerald-500/50"
-                  required
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              Verify OTP & Sign In
-              <ArrowRight className="w-4 h-4" />
-            </button>
-
+          {/* Clear Sign In / Create Account Tabs */}
+          <div
+            className="grid grid-cols-2 p-1 rounded-2xl border gap-1"
+            style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+          >
             <button
               type="button"
-              onClick={() => setStep('phone')}
-              className="w-full text-center text-[10px] text-slate-400 hover:text-white cursor-pointer"
+              onClick={() => switchMode('signin')}
+              className={`py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                mode === 'signin' ? 'text-white shadow-xs' : ''
+              }`}
+              style={mode === 'signin' ? { background: 'var(--bg-hero)' } : { color: 'var(--text-secondary)' }}
             >
-              Back to Phone Input
+              {labels.signIn}
             </button>
-          </form>
-        )}
+            <button
+              type="button"
+              onClick={() => switchMode('signup')}
+              className={`py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                mode === 'signup' ? 'text-white shadow-xs' : ''
+              }`}
+              style={mode === 'signup' ? { background: 'var(--bg-hero)' } : { color: 'var(--text-secondary)' }}
+            >
+              {labels.signUp}
+            </button>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            className="w-full py-2.5 bg-slate-900/60 hover:bg-slate-900 border border-slate-800 text-white rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Mail className="w-4 h-4 text-slate-400" />
-            Continue with Google SSO
-          </button>
+          {/* Error & Success Feedback */}
+          {errorMsg && (
+            <div className="p-3.5 rounded-xl border border-red-300 bg-red-50 dark:bg-red-500/10 dark:border-red-500/30 flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-red-800 dark:text-red-200">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
 
-          <button
-            onClick={() => handleGuestLogin('ramesh')}
-            className="w-full py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <User className="w-4 h-4" />
-            Bypass with Demo Guest Mode
-          </button>
+          {successMsg && (
+            <div className="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 dark:border-emerald-500/30 flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          {/* SIGN IN FORM */}
+          {mode === 'signin' && (
+            <form onSubmit={handleSignIn} className="space-y-3.5">
+              <div>
+                <label htmlFor="auth-signin-id" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+                  {labels.emailOrMobile}
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    id="auth-signin-id"
+                    type="text"
+                    placeholder="ramesh@example.com or 9876543210"
+                    value={emailOrPhone}
+                    onChange={(e) => setEmailOrPhone(e.target.value)}
+                    className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
+                    style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="auth-signin-pass" className="text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>
+                    {labels.password}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('forgot')}
+                    className="text-xs font-bold cursor-pointer hover:underline"
+                    style={{ color: 'var(--brand-accent)' }}
+                  >
+                    {labels.forgot}
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    id="auth-signin-pass"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full border rounded-xl py-3 pl-10 pr-10 text-sm focus:outline-none"
+                    style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-3 p-0.5 cursor-pointer"
+                    style={{ color: 'var(--text-muted)' }}
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3.5 rounded-xl text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                style={{ background: 'var(--bg-hero)' }}
+              >
+                <span>{loading ? 'Signing In...' : labels.signIn}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+          )}
+
+          {/* CREATE ACCOUNT (SIGN UP) FORM */}
+          {mode === 'signup' && (
+            <form onSubmit={handleSignUp} className="space-y-3">
+              <div>
+                <label htmlFor="auth-signup-name" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                  {labels.fullName}
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    id="auth-signup-name"
+                    type="text"
+                    placeholder="e.g. Ramesh Patel"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
+                    style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="auth-signup-email" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    {labels.email}
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                    <input
+                      id="auth-signup-email"
+                      type="email"
+                      placeholder="farmer@example.com"
+                      value={emailOrPhone}
+                      onChange={(e) => setEmailOrPhone(e.target.value)}
+                      className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
+                      style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="auth-signup-phone" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    {labels.mobileOptional}
+                  </label>
+                  <div className="relative">
+                    <Phone className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                    <input
+                      id="auth-signup-phone"
+                      type="tel"
+                      placeholder="+91 98765 43210"
+                      value={contactPhone}
+                      onChange={(e) => setContactPhone(e.target.value)}
+                      className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
+                      style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="auth-signup-pass" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    {labels.password}
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                    <input
+                      id="auth-signup-pass"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="Min 6 characters"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full border rounded-xl py-3 pl-10 pr-10 text-sm focus:outline-none"
+                      style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-3 p-0.5 cursor-pointer"
+                      style={{ color: 'var(--text-muted)' }}
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="auth-signup-confirm" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    {labels.confirmPassword}
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                    <input
+                      id="auth-signup-confirm"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="Repeat password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
+                      style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3.5 rounded-xl text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                style={{ background: 'var(--bg-hero)' }}
+              >
+                <span>{loading ? 'Creating Account...' : labels.signUp}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+          )}
+
+          {/* FORGOT PASSWORD FORM */}
+          {mode === 'forgot' && (
+            <form onSubmit={handleForgotSubmit} className="space-y-3.5">
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                Enter your registered email address to reset your password.
+              </p>
+
+              <div>
+                <label htmlFor="auth-reset-email" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                  {labels.email}
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    id="auth-reset-email"
+                    type="email"
+                    placeholder="farmer@example.com"
+                    value={emailOrPhone}
+                    onChange={(e) => setEmailOrPhone(e.target.value)}
+                    className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
+                    style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                    required
+                  />
+                </div>
+              </div>
+
+              {!import.meta.env.VITE_FIREBASE_API_KEY && (
+                <div>
+                  <label htmlFor="auth-reset-pass" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    {labels.newPassword}
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                    <input
+                      id="auth-reset-pass"
+                      type="password"
+                      placeholder="New password (6+ characters)"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
+                      style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 py-3 rounded-xl text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  style={{ background: 'var(--bg-hero)' }}
+                >
+                  {loading ? 'Updating...' : 'Reset Password'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('signin')}
+                  className="px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer"
+                  style={{ borderColor: 'var(--border-muted)', color: 'var(--text-secondary)' }}
+                >
+                  Back to Sign In
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Optional Demo Farm Preview Bar (Clearly Separated from Real Auth) */}
+          <div className="pt-3 border-t space-y-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setShowDemoList(!showDemoList)}
+                className="text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                style={{ color: 'var(--brand-accent)' }}
+              >
+                <Users className="w-4 h-4" />
+                <span>
+                  {language === 'Hindi'
+                    ? 'या डेमो खेत देखें (बिना खाता)'
+                    : language === 'Odia'
+                      ? 'କିମ୍ବା ଡେମୋ ଜମି ଦେଖନ୍ତୁ'
+                      : 'Or Preview Sample Demo Farms'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleGuestDemo('ramesh')}
+                className="px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer"
+                style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+              >
+                Quick Demo Preview
+              </button>
+            </div>
+
+            {showDemoList && (
+              <div className="grid grid-cols-1 gap-2 pt-1">
+                {DEMO_PERSONAS.map((persona) => (
+                  <button
+                    key={persona.id}
+                    type="button"
+                    onClick={() => handleGuestDemo(persona.id)}
+                    className="w-full text-left p-3 rounded-xl border hover:border-emerald-700 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                    style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                          {persona.profile.name}
+                        </span>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-700/12 text-emerald-800 dark:text-emerald-300 font-bold">
+                          {persona.badge}
+                        </span>
+                      </div>
+                      <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
+                        {persona.description}
+                      </p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 shrink-0" style={{ color: 'var(--brand-primary)' }} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-
-        <p className="text-[10px] text-slate-500 text-center leading-relaxed">
-          Kisan Alert 360° Prototype · Minimal consent-based data aligned with DPDP Act 2023.
-        </p>
       </div>
     </div>
   );

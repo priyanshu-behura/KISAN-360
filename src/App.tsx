@@ -24,7 +24,7 @@ import { FarmerProfile } from './components/FarmerProfile';
 const DashboardContent: React.FC = () => {
   const { user, activeView } = useApp();
   const [showAuth, setShowAuth] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
 
   if (!user) {
     if (showAuth) {
@@ -34,29 +34,27 @@ const DashboardContent: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg-base)' }}>
-      <Sidebar mobileOpen={mobileMenuOpen} onCloseMobile={() => setMobileMenuOpen(false)} />
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <Header onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-        <main className="flex-1 overflow-hidden" style={{ background: 'var(--bg-base)' }}>
-          {activeView === 'dashboard' && <FarmerDashboard />}
-          {activeView === 'twin' && <DigitalTwin />}
-          {activeView === 'disease' && <DiseaseDetection />}
-          {activeView === 'maps' && <CommunityIntel />}
-          {activeView === 'planner' && <WaterPlanner />}
-          {activeView === 'impact' && <ImpactDashboard />}
-          {activeView === 'admin' && <AdminDashboard />}
-          {activeView === 'architecture' && <ArchitectureDiagram />}
-          {activeView === 'voice' && <VoiceAssistant />}
-          {activeView === 'insights' && <AiInsights />}
-          {activeView === 'weather' && <WeatherForecast />}
-          {activeView === 'schemes' && <GovSchemes />}
-          {activeView === 'reports' && <FarmReports />}
-          {activeView === 'settings' && <SystemSettings />}
-          {activeView === 'notifications' && <NotificationsCenter />}
-          {activeView === 'profile' && <FarmerProfile />}
-        </main>
-      </div>
+    <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg-base)' }}>
+      <Header onOpenMobileMenu={() => setMobileToolsOpen(true)} />
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:pb-12 animate-soft-rise">
+        {activeView === 'dashboard' && <FarmerDashboard />}
+        {activeView === 'twin' && <DigitalTwin />}
+        {activeView === 'disease' && <DiseaseDetection />}
+        {activeView === 'maps' && <CommunityIntel />}
+        {activeView === 'planner' && <WaterPlanner />}
+        {activeView === 'impact' && <ImpactDashboard />}
+        {activeView === 'admin' && <AdminDashboard />}
+        {activeView === 'architecture' && <ArchitectureDiagram />}
+        {activeView === 'voice' && <VoiceAssistant />}
+        {activeView === 'insights' && <AiInsights />}
+        {activeView === 'weather' && <WeatherForecast />}
+        {activeView === 'schemes' && <GovSchemes />}
+        {activeView === 'reports' && <FarmReports />}
+        {activeView === 'settings' && <SystemSettings />}
+        {activeView === 'notifications' && <NotificationsCenter />}
+        {activeView === 'profile' && <FarmerProfile />}
+      </main>
+      <Sidebar mobileOpen={mobileToolsOpen} onCloseMobile={() => setMobileToolsOpen(false)} />
     </div>
   );
 };

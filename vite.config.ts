@@ -55,6 +55,12 @@ function localApiPlugin(): Plugin {
               await mod.default(mockReq, mockRes);
               return;
             }
+            if (req.url?.startsWith('/api/tts')) {
+              // @ts-expect-error ESM serverless route without .d.ts
+              const mod = await import('./api/tts.js');
+              await mod.default(mockReq, mockRes);
+              return;
+            }
             res.statusCode = 404;
             res.end(JSON.stringify({ error: 'API route not found' }));
           } catch (err: unknown) {

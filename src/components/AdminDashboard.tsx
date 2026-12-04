@@ -1,11 +1,11 @@
 import React from 'react';
 import { Users, Droplet, AlertTriangle, Activity, MapPin, Download } from 'lucide-react';
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
   ResponsiveContainer,
   PieChart,
   Pie,
@@ -14,129 +14,116 @@ import {
 } from 'recharts';
 
 export const AdminDashboard: React.FC = () => {
-  // District analytics
   const districtData = [
     { name: 'Bhadrak', farmers: 412, water: 42000, diseaseRisk: 'Medium' },
     { name: 'Balasore', farmers: 580, water: 54000, diseaseRisk: 'High' },
     { name: 'Cuttack', farmers: 320, water: 31000, diseaseRisk: 'Low' },
     { name: 'Puri', farmers: 210, water: 22000, diseaseRisk: 'Low' },
-    { name: 'Khordha', farmers: 320, water: 34000, diseaseRisk: 'Medium' },
+    { name: 'Khordha', farmers: 320, water: 34000, diseaseRisk: 'Medium' }
   ];
 
   const diseaseDistribution = [
-    { name: 'Rice Blast', value: 45, color: '#ef4444' },
-    { name: 'Yellow Rust', value: 30, color: '#f59e0b' },
-    { name: 'Bacterial Blight', value: 15, color: '#3b82f6' },
-    { name: 'Healthy Crops', value: 10, color: '#10b981' }
+    { name: 'Rice Blast', value: 45, color: '#dc2626' },
+    { name: 'Yellow Rust', value: 30, color: '#d97706' },
+    { name: 'Bacterial Blight', value: 15, color: '#0f766e' },
+    { name: 'Healthy Crops', value: 10, color: '#2d6a4f' }
   ];
 
   return (
-    <div className="p-8 space-y-8 overflow-y-auto max-h-[calc(100vh-80px)]">
-      {/* Title */}
-      <div className="flex justify-between items-center">
+    <div className="space-y-6 animate-soft-rise">
+      {/* Title Banner */}
+      <div className="agri-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white">Government & District Admin Panel</h2>
-          <p className="text-sm text-slate-400">Regional crop distribution, water reserves allocation, and disease migration analytics.</p>
+          <span
+            className="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full inline-block mb-2"
+            style={{ background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }}
+          >
+            District Overview
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+            Government & District Admin Panel
+          </h1>
+          <p className="text-sm sm:text-base mt-1" style={{ color: 'var(--text-secondary)' }}>
+            Regional crop distribution, water reserves allocation, and disease migration analytics.
+          </p>
         </div>
-        <button className="flex items-center gap-1.5 px-4 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold text-white hover:border-slate-700 transition-colors">
-          <Download className="w-3.5 h-3.5" />
+
+        <button
+          type="button"
+          className="agri-pill-btn px-4 py-2.5 border text-xs sm:text-sm font-bold self-start sm:self-center"
+          style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+        >
+          <Download className="w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
           Export District Registry
         </button>
       </div>
 
       {/* Admin stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="glass rounded-2xl p-5 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-            <Users className="w-5 h-5" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {[
+          { icon: Users, label: 'Total Farmers Enrolled', val: '1,842', tint: 'bg-emerald-500/12 text-emerald-700' },
+          { icon: Droplet, label: 'Water Allocation Pool', val: '1.83M Liters', tint: 'bg-teal-500/12 text-teal-700' },
+          { icon: AlertTriangle, label: 'Outbreak Areas', val: '4 Hotspots', tint: 'bg-red-500/12 text-red-600' },
+          { icon: Activity, label: 'Active Twin Models', val: '1,510', tint: 'bg-amber-500/12 text-amber-700' }
+        ].map(({ icon: Icon, label, val, tint }) => (
+          <div key={label} className="agri-card p-4 sm:p-5 flex items-center gap-3.5">
+            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${tint}`}>
+              <Icon className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-[11px] font-bold uppercase tracking-wide truncate" style={{ color: 'var(--text-muted)' }}>
+                {label}
+              </span>
+              <span className="text-lg sm:text-xl font-extrabold font-display block" style={{ color: 'var(--text-primary)' }}>
+                {val}
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="block text-[10px] text-slate-500 uppercase tracking-wider font-bold">Total Farmers Enrolled</span>
-            <span className="text-xl font-black text-white">1,842</span>
-          </div>
-        </div>
-
-        <div className="glass rounded-2xl p-5 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
-            <Droplet className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="block text-[10px] text-slate-500 uppercase tracking-wider font-bold">Water Allocation Pool</span>
-            <span className="text-xl font-black text-white">1.83M Liters</span>
-          </div>
-        </div>
-
-        <div className="glass rounded-2xl p-5 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="block text-[10px] text-slate-500 uppercase tracking-wider font-bold">Outbreak Areas</span>
-            <span className="text-xl font-black text-red-400">4 Hotspots</span>
-          </div>
-        </div>
-
-        <div className="glass rounded-2xl p-5 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-            <Activity className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="block text-[10px] text-slate-500 uppercase tracking-wider font-bold">Active Twin Models</span>
-            <span className="text-xl font-black text-white">1,510</span>
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Grid: Charts & Regional mapping */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* District Water Allocation bar */}
-        <div className="lg:col-span-2 glass rounded-2xl p-6">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-6">District Water Consumption Registry</span>
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 agri-card p-5 sm:p-6">
+          <h2 className="text-base font-extrabold font-display mb-4" style={{ color: 'var(--text-primary)' }}>
+            District Water Consumption Registry
+          </h2>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={districtData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" stroke="#475569" fontSize={10} tickLine={false} />
-                <YAxis stroke="#475569" fontSize={10} tickLine={false} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#090d16', border: '1px solid #1e293b', borderRadius: '12px' }}
-                  itemStyle={{ fontSize: '11px' }}
-                />
-                <Bar dataKey="water" fill="#0ea5e9" name="Water Used (L)" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" opacity={0.22} vertical={false} />
+                <XAxis dataKey="name" fontSize={11} />
+                <YAxis fontSize={11} />
+                <Tooltip />
+                <Bar dataKey="water" fill="#0f766e" name="Water Used (L)" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Disease outbreak pie chart */}
-        <div className="glass rounded-2xl p-6 flex flex-col justify-between">
+        <div className="agri-card p-5 sm:p-6 flex flex-col justify-between">
           <div>
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-4">Outbreak Pathogen Distribution</span>
+            <h2 className="text-base font-extrabold font-display mb-4" style={{ color: 'var(--text-primary)' }}>
+              Outbreak Pathogen Distribution
+            </h2>
             <div className="h-48 w-full relative flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie
-                    data={diseaseDistribution}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={50}
-                    outerRadius={70}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
+                  <Pie data={diseaseDistribution} cx="50%" cy="50%" innerRadius={50} outerRadius={70} paddingAngle={4} dataKey="value">
                     {diseaseDistribution.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: '#090d16', border: '1px solid #1e293b', borderRadius: '12px' }}
-                    itemStyle={{ fontSize: '11px' }}
-                  />
+                  <Tooltip />
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute text-center">
-                <span className="text-xs text-slate-500 font-semibold block uppercase">Total Cases</span>
-                <span className="text-base font-bold text-white">128</span>
+                <span className="text-[10px] font-bold block uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Total Cases
+                </span>
+                <span className="text-lg font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+                  128
+                </span>
               </div>
             </div>
           </div>
@@ -146,43 +133,82 @@ export const AdminDashboard: React.FC = () => {
               <div key={item.name} className="flex justify-between items-center text-xs">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                  <span className="text-slate-400">{item.name}</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>{item.name}</span>
                 </div>
-                <span className="font-bold text-white">{item.value}%</span>
+                <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
+                  {item.value}%
+                </span>
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Regional Grid Table */}
-      <div className="glass rounded-2xl p-6">
-        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-4">District Outbreak Severity Registry</span>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+      {/* Regional Grid: Mobile Cards + Desktop Table */}
+      <div className="agri-card p-5 sm:p-6 space-y-4">
+        <h2 className="text-base font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
+          District Outbreak Severity Registry
+        </h2>
+
+        {/* Mobile Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden">
+          {districtData.map((row) => (
+            <div key={row.name} className="p-4 rounded-2xl border space-y-2" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center justify-between">
+                <span className="font-extrabold flex items-center gap-1.5 text-sm" style={{ color: 'var(--text-primary)' }}>
+                  <MapPin className="w-4 h-4 text-emerald-700" />
+                  {row.name}
+                </span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] uppercase ${
+                    row.diseaseRisk === 'High'
+                      ? 'bg-red-500/15 text-red-700'
+                      : row.diseaseRisk === 'Medium'
+                        ? 'bg-amber-500/15 text-amber-800'
+                        : 'bg-emerald-500/15 text-emerald-800'
+                  }`}
+                >
+                  {row.diseaseRisk}
+                </span>
+              </div>
+              <div className="flex justify-between text-xs" style={{ color: 'var(--text-secondary)' }}>
+                <span>{row.farmers} Farmers</span>
+                <span>{row.water.toLocaleString()} L</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-500 font-bold">
+              <tr className="border-b text-xs font-extrabold uppercase" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
                 <th className="pb-3">District</th>
                 <th className="pb-3">Active Farmers</th>
                 <th className="pb-3">Estimated Water Reserve</th>
                 <th className="pb-3">Outbreak Threat Index</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-900 text-slate-300">
+            <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
               {districtData.map((row) => (
-                <tr key={row.name} className="hover:bg-slate-900/20">
-                  <td className="py-3.5 font-semibold text-white flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+                <tr key={row.name}>
+                  <td className="py-3.5 font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                    <MapPin className="w-4 h-4 text-emerald-700" />
                     {row.name}
                   </td>
                   <td className="py-3.5">{row.farmers} Registered</td>
                   <td className="py-3.5">{row.water.toLocaleString()} Liters</td>
                   <td className="py-3.5">
-                    <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] uppercase ${
-                      row.diseaseRisk === 'High' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
-                      row.diseaseRisk === 'Medium' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' :
-                      'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                    }`}>
+                    <span
+                      className={`px-2.5 py-1 rounded-full font-bold text-xs uppercase ${
+                        row.diseaseRisk === 'High'
+                          ? 'bg-red-500/15 text-red-700'
+                          : row.diseaseRisk === 'Medium'
+                            ? 'bg-amber-500/15 text-amber-800'
+                            : 'bg-emerald-500/15 text-emerald-800'
+                      }`}
+                    >
                       {row.diseaseRisk}
                     </span>
                   </td>
