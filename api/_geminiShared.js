@@ -1,6 +1,12 @@
 // Shared Gemini API caller + multilingual agricultural demo fallbacks (Node ESM)
 
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const GEMINI_MODELS = [
+  'gemini-flash-latest',
+  'gemini-flash-lite-latest',
+  'gemini-2.5-flash-lite',
+  'gemini-3-flash-preview',
+  'gemini-2.5-flash'
+];
 
 export function getGeminiApiKey(env = process.env) {
   return (env.GEMINI_API_KEY || env.VITE_GEMINI_API_KEY || '').trim();
@@ -43,7 +49,7 @@ export async function callGeminiAPI({ apiKey, systemInstruction, contents, inlin
         const errJson = await response.json().catch(() => ({}));
         const msg = errJson?.error?.message || `Gemini API HTTP ${response.status}`;
         lastError = new Error(msg);
-        if (response.status === 404) continue;
+        if ([404, 429, 500, 503].includes(response.status)) continue;
         throw lastError;
       }
 
