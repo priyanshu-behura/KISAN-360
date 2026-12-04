@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Landmark, Search, CheckCircle, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
@@ -20,6 +20,14 @@ export const GovSchemes: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<'All' | 'Central' | 'Odisha State'>('All');
   const [selectedSchemeId, setSelectedSchemeId] = useState<number | null>(1);
   const [verifiedIds, setVerifiedIds] = useState<number[]>([]);
+  const detailRef = useRef<HTMLDivElement>(null);
+
+  const handleSelectSchemeCard = (id: number) => {
+    setSelectedSchemeId(id);
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+      setTimeout(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+    }
+  };
 
   const schemes: SchemeItem[] = [
     {
@@ -248,10 +256,17 @@ export const GovSchemes: React.FC = () => {
           {filteredSchemes.map((s) => {
             const active = selectedSchemeId === s.id;
             return (
-              <button
+              <div
                 key={s.id}
-                type="button"
-                onClick={() => setSelectedSchemeId(s.id)}
+                role="button"
+                tabIndex={0}
+                onClick={() => handleSelectSchemeCard(s.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleSelectSchemeCard(s.id);
+                  }
+                }}
                 className="agri-card text-left p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5 cursor-pointer"
                 style={{
                   borderColor: active ? 'var(--brand-primary)' : undefined,
@@ -279,20 +294,34 @@ export const GovSchemes: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t text-xs font-bold" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
+                <div className="flex items-center justify-between gap-2 pt-3 border-t text-xs font-bold" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
                   <span className="inline-flex items-center gap-1 truncate">
                     <CheckCircle className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                     {s.status}
                   </span>
-                  <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--brand-primary)' }} />
+                  <a
+                    href={s.officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedSchemeId(s.id);
+                    }}
+                    aria-label={`${t.schemes_open_portal} - ${s.title}`}
+                    title={t.schemes_open_portal}
+                    className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors hover:bg-[#1b4332] hover:text-white"
+                    style={{ background: 'var(--bg-elevated)', color: 'var(--brand-primary)' }}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </a>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
 
         {/* Selected Scheme Detail Card */}
-        <div className="xl:col-span-5">
+        <div className="xl:col-span-5" ref={detailRef}>
           {selectedScheme && (
             <div className="agri-card p-6 space-y-5 sticky top-24">
               <div className="space-y-1">
