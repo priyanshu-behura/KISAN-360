@@ -3,14 +3,20 @@ import { User, Phone, Leaf, Landmark, Save, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
 import { LocationCard } from './LocationCard';
+import { cleanMobileDigits, isValidIndianMobile } from '../utils/authStore';
 
 export const FarmerProfile: React.FC = () => {
   const { user, language, locationDetails, updateUserProfile, triggerNotification } = useApp();
   const t = useTranslations(language);
 
+  const normalizeStoredPhone = (raw?: string) => {
+    const digits = (raw || '').replace(/\D/g, '');
+    return digits.length >= 10 ? digits.slice(-10) : digits;
+  };
+
   const [formData, setFormData] = useState({
     name: user?.name || '',
-    phone: user?.phone || '',
+    phone: normalizeStoredPhone(user?.phone),
     cropType: user?.cropType || 'Paddy (Swarna)',
     farmSize: user?.farmSize || '2.5 Acres',
     location: locationDetails?.display || user?.location || ''
@@ -20,7 +26,7 @@ export const FarmerProfile: React.FC = () => {
     setFormData((prev) => ({
       ...prev,
       name: user?.name || prev.name,
-      phone: user?.phone || prev.phone,
+      phone: user?.phone ? normalizeStoredPhone(user.phone) : prev.phone,
       cropType: user?.cropType || prev.cropType,
       farmSize: user?.farmSize || prev.farmSize,
       location: locationDetails?.display || user?.location || prev.location
@@ -29,6 +35,10 @@ export const FarmerProfile: React.FC = () => {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isValidIndianMobile(formData.phone)) {
+      triggerNotification('Invalid Mobile Number', 'Mobile number must be 10 digits starting with 6, 7, 8, or 9.', 'warning');
+      return;
+    }
     updateUserProfile(formData);
     triggerNotification('Details Saved', 'Your farming details have been updated.', 'success');
   };
@@ -72,9 +82,16 @@ export const FarmerProfile: React.FC = () => {
               <div className="relative">
                 <Icon className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
                 <input
-                  type="text"
+                  type={key === 'phone' ? 'tel' : 'text'}
+                  inputMode={key === 'phone' ? 'numeric' : undefined}
+                  maxLength={key === 'phone' ? 10 : undefined}
                   value={(formData as any)[key]}
-                  onChange={(e) => setFormData({ ...formData, [key]: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      [key]: key === 'phone' ? cleanMobileDigits(e.target.value) : e.target.value
+                    })
+                  }
                   className="w-full border rounded-2xl py-3 pl-10 pr-4 text-sm font-medium focus:outline-none"
                   style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
                   required

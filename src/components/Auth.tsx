@@ -13,7 +13,14 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { DEMO_PERSONAS, useApp, type Language } from '../context/AppContext';
-import { resetAccountPassword, signInAccount, signUpAccount } from '../utils/authStore';
+import {
+  cleanMobileDigits,
+  isValidEmail,
+  isValidIndianMobile,
+  resetAccountPassword,
+  signInAccount,
+  signUpAccount
+} from '../utils/authStore';
 
 type AuthMode = 'signin' | 'signup' | 'forgot';
 
@@ -22,8 +29,9 @@ export const Auth: React.FC = () => {
 
   const [mode, setMode] = useState<AuthMode>('signin');
   const [fullName, setFullName] = useState('');
-  const [emailOrPhone, setEmailOrPhone] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [optionalEmail, setOptionalEmail] = useState('');
+  const [signInIdentifier, setSignInIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -39,14 +47,28 @@ export const Auth: React.FC = () => {
     setSuccessMsg('');
   };
 
+  const invalidMobileText =
+    language === 'Hindi'
+      ? 'कृपया 6, 7, 8 या 9 से शुरू होने वाला सही 10 अंकों का मोबाइल नंबर डालें।'
+      : language === 'Odia'
+        ? 'ଦୟାକରି 6, 7, 8 କିମ୍ବା 9 ରୁ ଆରମ୍ଭ ହେଉଥିବା ୧୦ ଅଙ୍କ ବିଶିଷ୍ଟ ସଠିକ୍ ମୋବାଇଲ୍ ନମ୍ବର ଦିଅନ୍ତୁ।'
+        : 'Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.';
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
+
+    const trimmed = signInIdentifier.trim();
+    if (!trimmed.includes('@') && !isValidIndianMobile(trimmed)) {
+      setErrorMsg(invalidMobileText);
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await signInAccount({
-        identifier: emailOrPhone,
+        identifier: trimmed,
         password
       });
       if (!res.ok) {
@@ -71,6 +93,22 @@ export const Auth: React.FC = () => {
           : language === 'Odia'
             ? 'ଦୟାକରି ଆପଣଙ୍କ ସମ୍ପୂର୍ଣ୍ଣ ନାମ ଲେଖନ୍ତୁ।'
             : 'Please enter your full name.'
+      );
+      return;
+    }
+
+    if (!isValidIndianMobile(mobileNumber)) {
+      setErrorMsg(invalidMobileText);
+      return;
+    }
+
+    if (optionalEmail.trim() && !isValidEmail(optionalEmail)) {
+      setErrorMsg(
+        language === 'Hindi'
+          ? 'कृपया सही ईमेल लिखें या इसे खाली छोड़ दें।'
+          : language === 'Odia'
+            ? 'ଦୟାକରି ସଠିକ୍ ଇମେଲ୍ ଦିଅନ୍ତୁ କିମ୍ବା ଖାଲି ଛାଡ଼ନ୍ତୁ।'
+            : 'Please enter a valid email address or leave it blank.'
       );
       return;
     }
@@ -101,8 +139,8 @@ export const Auth: React.FC = () => {
     try {
       const res = await signUpAccount({
         name: fullName,
-        email: emailOrPhone,
-        phone: contactPhone,
+        phone: mobileNumber,
+        email: optionalEmail,
         password,
         language
       });
@@ -120,10 +158,17 @@ export const Auth: React.FC = () => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
+
+    const trimmed = signInIdentifier.trim();
+    if (!trimmed.includes('@') && !isValidIndianMobile(trimmed)) {
+      setErrorMsg(invalidMobileText);
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await resetAccountPassword({
-        email: emailOrPhone,
+        identifier: trimmed,
         newPassword: password
       });
       if (!res.ok) {
@@ -140,7 +185,7 @@ export const Auth: React.FC = () => {
   };
 
   const handleGuestDemo = (personaId?: string) => {
-    login('Ramesh Patel', '+91 98765 43210', true, personaId);
+    login('Ramesh Patel', '9876543210', true, personaId);
   };
 
   const labels = {
@@ -153,24 +198,29 @@ export const Auth: React.FC = () => {
     signIn: language === 'Hindi' ? 'साइन इन' : language === 'Odia' ? 'ସାଇନ୍ ଇନ୍' : 'Sign In',
     signUp: language === 'Hindi' ? 'नया खाता बनाएं' : language === 'Odia' ? 'ନୂଆ ଖାତା ଖୋଲନ୍ତୁ' : 'Create Account',
     forgot: language === 'Hindi' ? 'पासवर्ड भूल गए?' : language === 'Odia' ? 'ପାସୱାର୍ଡ ଭୁଲିଗଲେ?' : 'Forgot Password?',
-    fullName: language === 'Hindi' ? 'पूरा नाम' : language === 'Odia' ? 'ସମ୍ପୂର୍ଣ୍ଣ ନାମ' : 'Full Name',
-    email: language === 'Hindi' ? 'ईमेल पता' : language === 'Odia' ? 'ଇମେଲ୍ ଠିକଣା' : 'Email Address',
-    emailOrMobile:
+    fullName: language === 'Hindi' ? 'पूरा नाम *' : language === 'Odia' ? 'ସମ୍ପୂର୍ଣ୍ଣ ନାମ *' : 'Full Name *',
+    mobileRequired:
       language === 'Hindi'
-        ? 'ईमेल या पंजीकृत मोबाइल नंबर'
+        ? 'मोबाइल नंबर (10 अंक, 6–9 से शुरू) *'
         : language === 'Odia'
-          ? 'ଇମେଲ୍ କିମ୍ବା ମୋବାଇଲ୍ ନମ୍ବର'
-          : 'Email Address (or Registered Mobile)',
-    mobileOptional:
+          ? 'ମୋବାଇଲ୍ ନମ୍ବର (୧୦ ଅଙ୍କ, 6–9 ରୁ ଆରମ୍ଭ) *'
+          : 'Mobile Number (10 digits, starts 6–9) *',
+    emailOptional:
       language === 'Hindi'
-        ? 'मोबाइल नंबर (संपर्क के लिए - वैकल्पिक)'
+        ? 'ईमेल पता (वैकल्पिक)'
         : language === 'Odia'
-          ? 'ମୋବାଇଲ୍ ନମ୍ବର (ସୂଚନା ପାଇଁ - ଇଚ୍ଛାଧୀନ)'
-          : 'Mobile Number (Contact · Optional)',
-    password: language === 'Hindi' ? 'पासवर्ड' : language === 'Odia' ? 'ପାସୱାର୍ଡ' : 'Password',
+          ? 'ଇମେଲ୍ ଠିକଣା (ଇଚ୍ଛାଧୀନ)'
+          : 'Email Address (Optional)',
+    mobileOrEmail:
+      language === 'Hindi'
+        ? 'मोबाइल नंबर (10 अंक) या ईमेल *'
+        : language === 'Odia'
+          ? 'ମୋବାଇଲ୍ ନମ୍ବର (୧୦ ଅଙ୍କ) କିମ୍ବା ଇମେଲ୍ *'
+          : '10-Digit Mobile Number (or Optional Email) *',
+    password: language === 'Hindi' ? 'पासवर्ड *' : language === 'Odia' ? 'ପାସୱାର୍ଡ *' : 'Password *',
     confirmPassword:
-      language === 'Hindi' ? 'पासवर्ड दोबारा लिखें' : language === 'Odia' ? 'ପାସୱାର୍ଡ ପୁଣି ଲେଖନ୍ତୁ' : 'Confirm Password',
-    newPassword: language === 'Hindi' ? 'नया पासवर्ड (6+ अक्षर)' : language === 'Odia' ? 'ନୂଆ ପାସୱାର୍ଡ (୬+ ଅକ୍ଷର)' : 'New Password (min 6 chars)'
+      language === 'Hindi' ? 'पासवर्ड दोबारा लिखें *' : language === 'Odia' ? 'ପାସୱାର୍ଡ ପୁଣି ଲେଖନ୍ତୁ *' : 'Confirm Password *',
+    newPassword: language === 'Hindi' ? 'नया पासवर्ड (6+ अक्षर) *' : language === 'Odia' ? 'ନୂଆ ପାସୱାର୍ଡ (୬+ ଅକ୍ଷର) *' : 'New Password (min 6 chars) *'
   };
 
   return (
@@ -205,10 +255,10 @@ export const Auth: React.FC = () => {
                   ? 'ଇଂରାଜୀ, ହିନ୍ଦୀ ଏବଂ ଓଡ଼ିଆରେ ଉପଲବ୍ଧ'
                   : 'Full English, हिन्दी & ଓଡ଼ିଆ support',
               language === 'Hindi'
-                ? 'आपकी असली जगह के अनुसार मौसम व अलर्ट'
+                ? 'अपने 10 अंकों के मोबाइल नंबर से आसान लॉगिन'
                 : language === 'Odia'
-                  ? 'ଆପଣଙ୍କ ସ୍ଥାନ ଅନୁସାରେ ପାଗ ଓ ସତର୍କତା'
-                  : 'Real village/district weather & alerts',
+                  ? 'ଆପଣଙ୍କ ୧୦ ଅଙ୍କ ମୋବାଇଲ୍ ନମ୍ବରରେ ସହଜ ଲଗଇନ୍'
+                  : 'Simple login with your 10-digit mobile number',
               language === 'Hindi'
                 ? 'आपका खाता व खेत डेटा सुरक्षित रहता है'
                 : language === 'Odia'
@@ -297,16 +347,19 @@ export const Auth: React.FC = () => {
             <form onSubmit={handleSignIn} className="space-y-3.5">
               <div>
                 <label htmlFor="auth-signin-id" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-                  {labels.emailOrMobile}
+                  {labels.mobileOrEmail}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                  <Phone className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
                   <input
                     id="auth-signin-id"
                     type="text"
-                    placeholder="ramesh@example.com or 9876543210"
-                    value={emailOrPhone}
-                    onChange={(e) => setEmailOrPhone(e.target.value)}
+                    placeholder="9876543210"
+                    value={signInIdentifier}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSignInIdentifier(val.includes('@') || /[a-zA-Z]/.test(val) ? val : cleanMobileDigits(val));
+                    }}
                     className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
                     style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
                     required
@@ -388,17 +441,19 @@ export const Auth: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="auth-signup-email" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                    {labels.email}
+                  <label htmlFor="auth-signup-phone" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    {labels.mobileRequired}
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                    <Phone className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
                     <input
-                      id="auth-signup-email"
-                      type="email"
-                      placeholder="farmer@example.com"
-                      value={emailOrPhone}
-                      onChange={(e) => setEmailOrPhone(e.target.value)}
+                      id="auth-signup-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="9876543210"
+                      value={mobileNumber}
+                      onChange={(e) => setMobileNumber(cleanMobileDigits(e.target.value))}
                       className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
                       style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
                       required
@@ -407,17 +462,17 @@ export const Auth: React.FC = () => {
                 </div>
 
                 <div>
-                  <label htmlFor="auth-signup-phone" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                    {labels.mobileOptional}
+                  <label htmlFor="auth-signup-email" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    {labels.emailOptional}
                   </label>
                   <div className="relative">
-                    <Phone className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                    <Mail className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
                     <input
-                      id="auth-signup-phone"
-                      type="tel"
-                      placeholder="+91 98765 43210"
-                      value={contactPhone}
-                      onChange={(e) => setContactPhone(e.target.value)}
+                      id="auth-signup-email"
+                      type="email"
+                      placeholder="farmer@example.com"
+                      value={optionalEmail}
+                      onChange={(e) => setOptionalEmail(e.target.value)}
                       className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
                       style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
                     />
@@ -490,21 +545,24 @@ export const Auth: React.FC = () => {
           {mode === 'forgot' && (
             <form onSubmit={handleForgotSubmit} className="space-y-3.5">
               <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                Enter your registered email address to reset your password.
+                Enter your registered 10-digit mobile number (or email) to set a new password.
               </p>
 
               <div>
-                <label htmlFor="auth-reset-email" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                  {labels.email}
+                <label htmlFor="auth-reset-id" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                  {labels.mobileOrEmail}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                  <Phone className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
                   <input
-                    id="auth-reset-email"
-                    type="email"
-                    placeholder="farmer@example.com"
-                    value={emailOrPhone}
-                    onChange={(e) => setEmailOrPhone(e.target.value)}
+                    id="auth-reset-id"
+                    type="text"
+                    placeholder="9876543210"
+                    value={signInIdentifier}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSignInIdentifier(val.includes('@') || /[a-zA-Z]/.test(val) ? val : cleanMobileDigits(val));
+                    }}
                     className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
                     style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
                     required
@@ -512,26 +570,24 @@ export const Auth: React.FC = () => {
                 </div>
               </div>
 
-              {!import.meta.env.VITE_FIREBASE_API_KEY && (
-                <div>
-                  <label htmlFor="auth-reset-pass" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                    {labels.newPassword}
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                    <input
-                      id="auth-reset-pass"
-                      type="password"
-                      placeholder="New password (6+ characters)"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
-                      style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
-                      required
-                    />
-                  </div>
+              <div>
+                <label htmlFor="auth-reset-pass" className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                  {labels.newPassword}
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    id="auth-reset-pass"
+                    type="password"
+                    placeholder="New password (6+ characters)"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none"
+                    style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                    required
+                  />
                 </div>
-              )}
+              </div>
 
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <button
@@ -554,7 +610,7 @@ export const Auth: React.FC = () => {
             </form>
           )}
 
-          {/* Optional Demo Farm Preview Bar (Clearly Separated from Real Auth) */}
+          {/* Optional Demo Farm Preview Bar */}
           <div className="pt-3 border-t space-y-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <button
