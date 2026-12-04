@@ -23,7 +23,7 @@ import {
   Calendar,
   X
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { DEMO_PERSONAS, useApp } from '../context/AppContext';
 import { useTranslations, type Language } from '../i18n/translations';
 import {
   AreaChart,
@@ -56,6 +56,7 @@ export const FarmerDashboard: React.FC = () => {
     triggerNotification,
     registerFarm,
     switchFarm,
+    switchPersona,
     logFarmerOutcome
   } = useApp();
 
@@ -237,20 +238,37 @@ export const FarmerDashboard: React.FC = () => {
                 {t.dash_twin_active}
               </div>
 
-              {farms.length > 1 && (
+              <div className="flex flex-wrap items-center gap-2">
                 <select
-                  aria-label="Active Farm Plot"
-                  value={activeFarmId}
-                  onChange={(e) => switchFarm(e.target.value)}
-                  className="bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-xl px-2.5 py-1 font-semibold"
+                  aria-label="Demo Persona Switcher"
+                  value={
+                    DEMO_PERSONAS.find((p) => p.profile.name === user?.name)?.id || 'ramesh'
+                  }
+                  onChange={(e) => switchPersona(e.target.value)}
+                  className="bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-400 rounded-xl px-2.5 py-1 font-semibold cursor-pointer"
                 >
-                  {farms.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.farmName} ({f.cropType})
+                  {DEMO_PERSONAS.map((p) => (
+                    <option key={p.id} value={p.id} className="bg-slate-900 text-white">
+                      Demo: {p.profile.name} ({p.badge})
                     </option>
                   ))}
                 </select>
-              )}
+
+                {farms.length > 1 && (
+                  <select
+                    aria-label="Active Farm Plot"
+                    value={activeFarmId}
+                    onChange={(e) => switchFarm(e.target.value)}
+                    className="bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-xl px-2.5 py-1 font-semibold cursor-pointer"
+                  >
+                    {farms.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.farmName} ({f.cropType})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
             </div>
 
             <div>

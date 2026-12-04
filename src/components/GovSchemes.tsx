@@ -117,6 +117,54 @@ export const GovSchemes: React.FC = () => {
             ? 'ବ୍ୟାଙ୍କ / CSC ମାଧ୍ୟମରେ ଆବେଦନ'
             : 'Apply via Bank / CSC / Jansamarth',
       officialUrl: 'https://www.jansamarth.in/'
+    },
+    {
+      id: 5,
+      category: 'Odisha State',
+      title: 'Balaram Yojana (Odisha Landless & Sharecropper Credit)',
+      benefit:
+        lang === 'Hindi'
+          ? 'भूमिहीन और बटाईदार किसानों के संयुक्त देयता समूह (JLG/SHG) को बिना गारंटी फसल ऋण'
+          : lang === 'Odia'
+            ? 'ଭୂମିହୀନ ଓ ଭାଗଚାଷୀଙ୍କ ପାଇଁ JLG/SHG ମାଧ୍ୟମରେ ବିନା ଜାମିନରେ କୃଷି ଋଣ'
+            : 'Collateral-free institutional crop loans for landless & sharecropper JLG/SHG groups',
+      eligibility:
+        lang === 'Hindi'
+          ? 'ओडिशा के भूमिहीन कृषक, बटाईदार और महिला स्वयं सहायता समूह (SHG)।'
+          : lang === 'Odia'
+            ? 'ଓଡ଼ିଶାର ଭୂମିହୀନ ଚାଷୀ, ଭାଗଚାଷୀ ଏବଂ ମହିଳା ସ୍ୱୟଂ ସହାୟକ ଗୋଷ୍ଠୀ (SHG)।'
+            : 'Landless farmers, oral lessees, and women SHG/JLG members in Odisha.',
+      status:
+        lang === 'Hindi'
+          ? 'कृषक साथी / KVK समन्वय से उपलब्ध'
+          : lang === 'Odia'
+            ? 'ଓଡ଼ିଶା କୃଷି ବିଭାଗ ପୋର୍ଟାଲରେ ଉପଲବ୍ଧ'
+            : 'Active via Odisha Agriculture Dept. & Banks',
+      officialUrl: 'https://agri.odisha.gov.in/'
+    },
+    {
+      id: 6,
+      category: 'Central',
+      title: 'Soil Health Card & Nutrient Subsidy Scheme',
+      benefit:
+        lang === 'Hindi'
+          ? 'मुफ्त मिट्टी जांच कार्ड और सटीक NPK / सूक्ष्म पोषक तत्व खाद मार्गदर्शन'
+          : lang === 'Odia'
+            ? 'ମାଗଣା ମୃତ୍ତିକା ସ୍ୱାସ୍ଥ୍ୟ କାର୍ଡ ଏବଂ ସଠିକ୍ NPK ସାର ପରାମର୍ଶ'
+            : 'Free soil nutrient testing & balanced NPK fertilizer guidance to cut input costs',
+      eligibility:
+        lang === 'Hindi'
+          ? 'सभी भूमिधारक और पंजीकृत किसान परिवार।'
+          : lang === 'Odia'
+            ? 'ସମସ୍ତ ପଞ୍ଜୀକୃତ କୃଷକ ପରିବାର।'
+            : 'All cultivators through district KVKs and soil testing labs.',
+      status:
+        lang === 'Hindi'
+          ? 'ऑनलाइन कार्ड डाउनलोड उपलब्ध'
+          : lang === 'Odia'
+            ? 'ଅନଲାଇନ୍ କାର୍ଡ ଉପଲବ୍ଧ'
+            : 'Portal Active (Soil Health Portal)',
+      officialUrl: 'https://soilhealth.dac.gov.in/'
     }
   ];
 

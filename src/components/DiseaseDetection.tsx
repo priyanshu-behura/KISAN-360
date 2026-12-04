@@ -15,7 +15,8 @@ import { useTranslations, type Language } from '../i18n/translations';
 import {
   requestDiseaseAnalysis,
   type DiseaseDiagnosisData,
-  type DiseaseValidationData
+  type DiseaseValidationData,
+  type SampleLeafType
 } from '../services/aiClient';
 
 interface RejectionReason {
@@ -48,13 +49,19 @@ async function fileToBase64(file: File): Promise<string> {
   });
 }
 
-function generateSampleLeafSvgDataUrl(kind: 'brown_spot' | 'healthy' | 'invalid'): string {
+function generateSampleLeafSvgDataUrl(kind: SampleLeafType): string {
   const svg =
     kind === 'invalid'
       ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#1e293b"/><circle cx="160" cy="100" r="45" fill="#64748b"/><text x="160" y="175" text-anchor="middle" fill="#cbd5e1" font-size="13" font-family="sans-serif">Non-Crop Test Sample</text></svg>`
-      : kind === 'healthy'
-        ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#052e16"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#16a34a" stroke="#4ade80" stroke-width="2"/><line x1="65" y1="145" x2="245" y2="68" stroke="#86efac" stroke-width="2"/><text x="160" y="185" text-anchor="middle" fill="#bbf7d0" font-size="12" font-family="sans-serif">Healthy Paddy Leaf Sample</text></svg>`
-        : `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#0c1a12"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#4d7c0f" stroke="#84cc16" stroke-width="2"/><circle cx="145" cy="95" r="8" fill="#78350f" stroke="#facc15" stroke-width="2"/><circle cx="185" cy="82" r="10" fill="#78350f" stroke="#facc15" stroke-width="2"/><circle cx="125" cy="115" r="6" fill="#78350f" stroke="#facc15" stroke-width="1.5"/><text x="160" y="185" text-anchor="middle" fill="#fde68a" font-size="12" font-family="sans-serif">Paddy Brown Spot Leaf Sample</text></svg>`;
+      : kind === 'low_confidence'
+        ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#0f172a"/><path d="M80 140 Q160 40 245 75 Q195 145 80 140 Z" fill="#3f6212" opacity="0.45"/><text x="160" y="180" text-anchor="middle" fill="#fcd34d" font-size="12" font-family="sans-serif">Blurry Low-Light Leaf Sample (&lt;70%)</text></svg>`
+        : kind === 'healthy'
+          ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#052e16"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#16a34a" stroke="#4ade80" stroke-width="2"/><line x1="65" y1="145" x2="245" y2="68" stroke="#86efac" stroke-width="2"/><text x="160" y="185" text-anchor="middle" fill="#bbf7d0" font-size="12" font-family="sans-serif">Healthy Paddy Leaf Sample</text></svg>`
+          : kind === 'rice_blast'
+            ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#1c0d10"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#4d7c0f" stroke="#84cc16" stroke-width="2"/><ellipse cx="145" cy="95" rx="16" ry="7" fill="#9ca3af" stroke="#7f1d1d" stroke-width="2.5"/><ellipse cx="195" cy="78" rx="14" ry="6" fill="#9ca3af" stroke="#7f1d1d" stroke-width="2.5"/><text x="160" y="185" text-anchor="middle" fill="#fca5a5" font-size="12" font-family="sans-serif">Paddy Leaf Blast Sample (High Risk)</text></svg>`
+            : kind === 'bacterial_blight'
+              ? `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#1a1608"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#65a30d" stroke="#facc15" stroke-width="3"/><path d="M100 120 Q160 65 245 72" fill="none" stroke="#fef08a" stroke-width="5"/><text x="160" y="185" text-anchor="middle" fill="#fde047" font-size="12" font-family="sans-serif">Bacterial Leaf Blight Sample</text></svg>`
+              : `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#0c1a12"/><path d="M60 150 Q160 20 260 60 Q200 160 60 150 Z" fill="#4d7c0f" stroke="#84cc16" stroke-width="2"/><circle cx="145" cy="95" r="8" fill="#78350f" stroke="#facc15" stroke-width="2"/><circle cx="185" cy="82" r="10" fill="#78350f" stroke="#facc15" stroke-width="2"/><circle cx="125" cy="115" r="6" fill="#78350f" stroke="#facc15" stroke-width="1.5"/><text x="160" y="185" text-anchor="middle" fill="#fde68a" font-size="12" font-family="sans-serif">Paddy Brown Spot Leaf Sample</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
@@ -81,7 +88,7 @@ export const DiseaseDetection: React.FC = () => {
     base64?: string;
     mimeType?: string;
     previewUrl: string;
-    sampleType?: 'brown_spot' | 'healthy' | 'invalid';
+    sampleType?: SampleLeafType;
   }) => {
     setKvkEscalated(false);
     setState({ status: 'analyzing', stage: 'validating' });
@@ -231,7 +238,7 @@ export const DiseaseDetection: React.FC = () => {
     }
   };
 
-  const handleRunSample = async (sampleType: 'brown_spot' | 'healthy' | 'invalid', label: string) => {
+  const handleRunSample = async (sampleType: SampleLeafType, label: string) => {
     const previewUrl = generateSampleLeafSvgDataUrl(sampleType);
     setFileName(label);
     setFilePreview(previewUrl);
@@ -262,11 +269,11 @@ export const DiseaseDetection: React.FC = () => {
     window.speechSynthesis.speak(utterance);
   };
 
-  const handleEscalateKvk = (result: DiseaseResult) => {
+  const handleEscalateKvk = (summaryLabel: string) => {
     setKvkEscalated(true);
     triggerNotification(
       'Escalated to KVK Officer',
-      `Sent ${result.diseaseName} (${result.confidence}% confidence) case from ${user?.district || 'Bhadrak'} to KVK agricultural specialist for verification.`,
+      `Sent ${summaryLabel} from ${user?.district || 'Bhadrak'} to Krishi Vigyan Kendra (KVK) specialist for verified review.`,
       'info'
     );
   };
@@ -323,7 +330,6 @@ ${result.weatherImpact}
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 lg:gap-8">
-        {/* Upload Zone */}
         <div className="xl:col-span-2 space-y-5">
           <div
             onClick={() => document.getElementById('leaf-upload-input')?.click()}
@@ -336,7 +342,7 @@ ${result.weatherImpact}
               e.currentTarget.classList.remove('border-emerald-500');
             }}
             onDrop={handleDrop}
-            className="glass rounded-2xl p-6 flex flex-col items-center justify-center border-dashed border-2 border-slate-800 hover:border-emerald-500/50 transition-all cursor-pointer min-h-[220px]"
+            className="glass rounded-2xl p-6 flex flex-col items-center justify-center border-dashed border-2 border-slate-800 hover:border-emerald-500/50 transition-all cursor-pointer min-h-[200px]"
           >
             <input
               id="leaf-upload-input"
@@ -361,7 +367,7 @@ ${result.weatherImpact}
             </span>
           </div>
 
-          {/* Demo Sample Leaf Tester */}
+          {/* Rich Demo Sample Leaf Tester */}
           <div className="glass rounded-2xl p-4 space-y-3 border border-slate-800/60">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-emerald-400" />
@@ -369,29 +375,46 @@ ${result.weatherImpact}
                 {t.disease_presets}
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
+              <button
+                onClick={() => handleRunSample('rice_blast', 'sample_paddy_rice_blast.jpg')}
+                className="text-left px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/25 text-red-400 text-xs font-semibold hover:bg-red-500/20 transition-colors cursor-pointer"
+              >
+                Paddy — Rice Leaf Blast (High Risk · 93%)
+              </button>
               <button
                 onClick={() => handleRunSample('brown_spot', 'sample_paddy_brown_spot.jpg')}
                 className="text-left px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold hover:bg-amber-500/20 transition-colors cursor-pointer"
               >
-                Paddy Leaf — Brown Spot Sample
+                Paddy — Brown Spot (Medium · 91%)
+              </button>
+              <button
+                onClick={() => handleRunSample('bacterial_blight', 'sample_paddy_bacterial_blight.jpg')}
+                className="text-left px-3 py-2 rounded-xl bg-orange-500/10 border border-orange-500/25 text-orange-400 text-xs font-semibold hover:bg-orange-500/20 transition-colors cursor-pointer"
+              >
+                Paddy — Bacterial Leaf Blight (High · 88%)
               </button>
               <button
                 onClick={() => handleRunSample('healthy', 'sample_healthy_rice.jpg')}
                 className="text-left px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition-colors cursor-pointer"
               >
-                Paddy Leaf — Healthy Sample
+                Paddy — Healthy Leaf (Low · 95%)
+              </button>
+              <button
+                onClick={() => handleRunSample('low_confidence', 'sample_blurry_leaf.jpg')}
+                className="text-left px-3 py-2 rounded-xl bg-amber-500/5 border border-amber-500/20 text-amber-300 text-xs font-semibold hover:bg-amber-500/15 transition-colors cursor-pointer"
+              >
+                Blurry Leaf (&lt;70% Confidence Safety Guardrail)
               </button>
               <button
                 onClick={() => handleRunSample('invalid', 'sample_non_leaf.jpg')}
                 className="text-left px-3 py-2 rounded-xl bg-slate-800/60 border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                Non-Leaf Photo (Validation Test)
+                Non-Leaf Photo (Validation Reject Test)
               </button>
             </div>
           </div>
 
-          {/* Requirements card */}
           <div className="glass rounded-2xl p-5 space-y-3 border border-slate-800/50">
             <div className="flex items-center gap-2">
               <Eye className="w-4 h-4 text-emerald-400" />
@@ -405,7 +428,7 @@ ${result.weatherImpact}
                 'In focus and well-lit',
                 'No animals, vehicles, or people',
                 'JPG, PNG or WebP format, under 8 MB',
-                'Confidence ≥ 70% required; low confidence escalates to KVK'
+                'Confidence ≥ 70% required; low confidence routes to KVK'
               ].map((req, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <span className="text-emerald-400 mt-0.5">✓</span>
@@ -416,14 +439,13 @@ ${result.weatherImpact}
           </div>
         </div>
 
-        {/* Results Panel */}
         <div className="xl:col-span-3">
           {state.status === 'idle' && (
             <div className="glass rounded-2xl p-8 min-h-[380px] flex flex-col items-center justify-center text-center border border-slate-800/50">
               <Leaf className="w-14 h-14 text-slate-600 mb-4" />
               <h4 className="text-sm font-semibold text-slate-400 mb-2">{t.disease_awaiting}</h4>
               <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
-                Upload a clear photo of a single crop leaf or try one of the demo leaf samples on the left.
+                Upload a clear photo of a single crop leaf or test any of the 6 Odisha paddy leaf samples on the left.
               </p>
             </div>
           )}
@@ -494,16 +516,26 @@ ${result.weatherImpact}
                 <AlertTriangle className="w-9 h-9" />
               </div>
               <div>
-                <h3 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Low Confidence — Cannot Diagnose</h3>
-                <p className="text-xs text-amber-400 font-semibold mt-1 uppercase tracking-wider">Confidence below 70%</p>
+                <h3 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Low Confidence — Safety Guardrail</h3>
+                <p className="text-xs text-amber-400 font-semibold mt-1 uppercase tracking-wider">Confidence below 70% — Escalate to KVK</p>
               </div>
               <p className="text-sm text-slate-300 max-w-sm leading-relaxed">{state.message}</p>
-              <button
-                onClick={resetState}
-                className="px-5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-white transition-colors cursor-pointer"
-              >
-                Upload Clearer Image
-              </button>
+              <div className="flex flex-wrap gap-2.5 justify-center">
+                <button
+                  onClick={() => handleEscalateKvk('Low-confidence leaf scan (<70%)')}
+                  disabled={kvkEscalated}
+                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-500/15 border border-amber-500/30 rounded-xl text-xs font-semibold text-amber-400 hover:bg-amber-500/25 disabled:opacity-60 cursor-pointer"
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  {kvkEscalated ? 'KVK Officer Notified ✓' : t.disease_escalate_kvk}
+                </button>
+                <button
+                  onClick={resetState}
+                  className="px-5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-white transition-colors cursor-pointer"
+                >
+                  Upload Clearer Image
+                </button>
+              </div>
             </div>
           )}
 
@@ -549,7 +581,6 @@ ${result.weatherImpact}
                   </span>
                 </div>
 
-                {/* Confidence ring */}
                 <div className="flex flex-col items-center">
                   <div className="relative w-14 h-14">
                     <svg viewBox="0 0 36 36" className="w-14 h-14 -rotate-90">
@@ -607,7 +638,7 @@ ${result.weatherImpact}
                   <Volume2 className="w-3.5 h-3.5" /> {t.disease_speak}
                 </button>
                 <button
-                  onClick={() => handleEscalateKvk(state.result)}
+                  onClick={() => handleEscalateKvk(`${state.result.diseaseName} (${state.result.confidence}% confidence)`)}
                   disabled={kvkEscalated}
                   className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs font-semibold text-amber-400 hover:bg-amber-500/20 disabled:opacity-60 transition-colors cursor-pointer"
                 >

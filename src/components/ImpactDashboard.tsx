@@ -125,6 +125,53 @@ export const ImpactDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Proposed Odisha Kharif Pilot & SDG Alignment (PPT Slides 2, 4 & 5) */}
+      <div className="glass rounded-2xl p-6 space-y-5 border border-emerald-500/20">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Proposed Field Pilot & Research Baseline</span>
+            <h3 className="text-base font-bold mt-1" style={{ color: 'var(--text-primary)' }}>
+              2 Odisha Villages · ~50 Farmers · 1 Kharif (Paddy) Season
+            </h3>
+          </div>
+          <span className="text-[10px] px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-400 font-semibold">
+            Demo Simulation — Real KPIs Measured in Pilot
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800">
+            <span className="text-xl font-black text-emerald-400 block">~86%</span>
+            <span className="text-[11px] text-slate-400">Small & marginal farmers in India (Agri Census 2015-16)</span>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800">
+            <span className="text-xl font-black text-sky-400 block">1.08 ha</span>
+            <span className="text-[11px] text-slate-400">Average land holding — vulnerable to 1 bad season</span>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800">
+            <span className="text-xl font-black text-amber-400 block">Up to 40%</span>
+            <span className="text-[11px] text-slate-400">Global crop output lost to pests & diseases (FAO)</span>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800">
+            <span className="text-xl font-black text-purple-400 block">~14%</span>
+            <span className="text-[11px] text-slate-400">Holdings managed by women — supported via Odia voice</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800 text-[11px]">
+          <div className="flex flex-wrap gap-2">
+            {['SDG 1: No Poverty', 'SDG 2: Zero Hunger', 'SDG 5: Gender Equality', 'SDG 6: Clean Water', 'SDG 8: Kisan Mitra Jobs'].map((sdg) => (
+              <span key={sdg} className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-semibold">
+                {sdg}
+              </span>
+            ))}
+          </div>
+          <span className="text-slate-400">
+            Partners: FPOs · Women SHGs · KVKs · Odisha Agriculture Dept. · CSCs
+          </span>
+        </div>
+      </div>
     </div>
   );
 };

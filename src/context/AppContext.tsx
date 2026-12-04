@@ -28,7 +28,66 @@ export interface UserProfile {
   location: string;
   district: string;
   language: Language;
+  roleLabel?: string;
 }
+
+export interface DemoPersona {
+  id: string;
+  badge: string;
+  description: string;
+  profile: UserProfile;
+}
+
+export const DEMO_PERSONAS: DemoPersona[] = [
+  {
+    id: 'ramesh',
+    badge: 'Small Farmer (~1.0 ha)',
+    description: 'Kharif paddy cultivator in Bhadrak using irrigation alerts & scheme tracking',
+    profile: {
+      name: 'Ramesh Patel',
+      phone: '+91 98765 43210',
+      cropType: 'Rice (Swarna / Basmati)',
+      farmSize: '2.5 Acres (1.0 ha)',
+      growthStage: 'Vegetative Stage',
+      location: 'Bhadrak, Odisha',
+      district: 'Bhadrak',
+      language: 'English',
+      roleLabel: 'Small Paddy Farmer'
+    }
+  },
+  {
+    id: 'sabita',
+    badge: 'SHG Woman Farmer (Odia)',
+    description: 'Marginal woman farmer (1.8 Acres) using Odia voice-first crop & scheme guidance',
+    profile: {
+      name: 'Sabita Devi',
+      phone: '+91 94371 22890',
+      cropType: 'Paddy (Lalat) + Mustard',
+      farmSize: '1.8 Acres (0.73 ha)',
+      growthStage: 'Tillering Stage',
+      location: 'Balasore, Odisha',
+      district: 'Balasore',
+      language: 'Odia',
+      roleLabel: 'SHG Woman Farmer'
+    }
+  },
+  {
+    id: 'bikash',
+    badge: 'Kisan Mitra Agent (Planned)',
+    description: 'Rural youth village agent supporting 50 farmers across 2 Odisha pilot villages',
+    profile: {
+      name: 'Bikash Jena',
+      phone: '+91 99370 55104',
+      cropType: 'Community Paddy Cluster',
+      farmSize: '50 Farmers (2 Villages)',
+      growthStage: 'Flowering / Panicle Stage',
+      location: 'Cuttack, Odisha',
+      district: 'Cuttack',
+      language: 'Hindi',
+      roleLabel: 'Kisan Mitra Village Agent'
+    }
+  }
+];
 
 export interface FarmPlot {
   id: string;
@@ -98,7 +157,8 @@ interface AppContextType {
   toggleDarkMode: () => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
-  login: (name: string, phone: string, demo?: boolean) => void;
+  login: (name: string, phone: string, demo?: boolean, personaId?: string) => void;
+  switchPersona: (personaId: string) => void;
   logout: () => void;
   setActiveView: (view: ViewType) => void;
   setLanguage: (lang: Language) => void;
@@ -114,24 +174,24 @@ interface AppContextType {
   incrementSavings: (water: number, electricity: number) => void;
 }
 
-const defaultUser: UserProfile = {
-  name: 'Ramesh Patel',
-  phone: '+91 98765 43210',
-  cropType: 'Rice (Basmati)',
-  farmSize: '4.5 Acres',
-  growthStage: 'Vegetative Stage',
-  location: 'Bhadrak, Odisha',
-  district: 'Bhadrak',
-  language: 'English'
-};
+const defaultUser: UserProfile = DEMO_PERSONAS[0].profile;
 
 const defaultFarms: FarmPlot[] = [
   {
     id: 'plot-1',
     farmName: 'Plot A — Main Paddy Field',
-    cropType: 'Rice (Basmati)',
-    farmSize: '4.5 Acres',
+    cropType: 'Rice (Swarna / Basmati)',
+    farmSize: '2.5 Acres (1.0 ha)',
     growthStage: 'Vegetative Stage',
+    location: 'Bhadrak, Odisha',
+    district: 'Bhadrak'
+  },
+  {
+    id: 'plot-2',
+    farmName: 'Plot B — Canal Lowland Rice',
+    cropType: 'Paddy (Pooja)',
+    farmSize: '1.2 Acres',
+    growthStage: 'Tillering Stage',
     location: 'Bhadrak, Odisha',
     district: 'Bhadrak'
   }
@@ -148,27 +208,67 @@ const initialSensors: SensorData = {
   healthScore: 82
 };
 
+const initialOutcomes: OutcomeEntry[] = [
+  {
+    id: 'out-1',
+    actionTaken: 'Skipped Evening Pump Before 8mm Rain',
+    outcome: 'Saved 1,800L water; zero root waterlogging',
+    timestamp: 'Yesterday 06:30 PM'
+  }
+];
+
+const initialDiseaseHistory: DiseaseRecord[] = [
+  {
+    id: 'dh-1',
+    date: '02-Jul-2026',
+    crop: 'Rice (Swarna)',
+    diseaseName: 'Brown Spot (Early Stage)',
+    confidence: 91,
+    cause: 'Potash deficiency combined with high coastal humidity.',
+    treatment: 'Applied Mancozeb 75% WP (2.5 g/L) + MOP correction.',
+    prevention: 'Seed treatment and balanced NPK application.',
+    weatherImpact: '72% humidity increased spore germination.',
+    imageUrl: ''
+  }
+];
+
 const initialNotifications: AppNotification[] = [
   {
     id: '1',
-    title: 'Rain Alert',
-    description: 'Moderate rain (8mm) predicted in Bhadrak region tomorrow afternoon. Adjust your sprinkler schedule.',
+    title: 'Community Blast Alert (3.2 km South)',
+    description: 'Neighbor Harish Das & 2 nearby plots reported Rice Blast / Brown Spot within 5 km. Inspect lower paddy leaves early morning.',
+    time: '45 mins ago',
+    type: 'alert',
+    read: false
+  },
+  {
+    id: '2',
+    title: 'Rain Forecast & Pump Skip Advisory',
+    description: 'Light rain (8mm) predicted in Bhadrak tomorrow afternoon. Skipping evening pump saves ~1,400 Liters.',
     time: '2 hours ago',
     type: 'info',
     read: false
   },
   {
-    id: '2',
-    title: 'High Disease Outbreak Risk',
-    description: 'Yellow Rust alert issued for nearby farms within a 15km radius. Keep monitoring leaf color.',
-    time: '4 hours ago',
-    type: 'alert',
+    id: '3',
+    title: 'CM-KISAN / KALIA & PM-KISAN Window',
+    description: 'Check eligibility and e-KYC status for Kharif support on cmkisan.odisha.gov.in and pmkisan.gov.in.',
+    time: '5 hours ago',
+    type: 'info',
     read: false
   },
   {
-    id: '3',
+    id: '4',
+    title: 'KVK Bhadrak Spray Window Advisory',
+    description: 'Low wind speed (11–14 km/h) tomorrow 06:00–09:00 AM is ideal for preventive Neem / Copper spray.',
+    time: '1 day ago',
+    type: 'warning',
+    read: true
+  },
+  {
+    id: '5',
     title: 'Smart Irrigation Completed',
-    description: 'Saved 2,400 Liters of water today by cutting off pump 30 minutes early based on soil humidity thresholds.',
+    description: 'Saved 2,400 Liters of water by stopping pump 30 minutes early based on simulated root-zone moisture thresholds.',
     time: '1 day ago',
     type: 'success',
     read: true
@@ -189,7 +289,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [activeFarmId, setActiveFarmId] = useState<string>('plot-1');
-  const [outcomes, setOutcomes] = useState<OutcomeEntry[]>([]);
+  const [outcomes, setOutcomes] = useState<OutcomeEntry[]>(initialOutcomes);
   const [activeView, setActiveView] = useState<ViewType>('dashboard');
 
   const [sensors, setSensors] = useState<SensorData>(() => {
@@ -204,7 +304,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [diseaseHistory, setDiseaseHistory] = useState<DiseaseRecord[]>(() => {
     const stored = localStorage.getItem('kisan_diseases');
-    return stored ? JSON.parse(stored) : [];
+    return stored ? JSON.parse(stored) : initialDiseaseHistory;
   });
 
   const [pubSubActive, setPubSubActive] = useState<boolean>(true);
@@ -256,7 +356,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('kisan_diseases', JSON.stringify(diseaseHistory));
   }, [diseaseHistory]);
 
-  // Simulate Live Telemetry Stream
+  // Simulate Telemetry Stream
   useEffect(() => {
     if (!pubSubActive) return;
 
@@ -297,22 +397,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => clearInterval(interval);
   }, [pubSubActive]);
 
-  const login = (name: string, phone: string, demo = false) => {
+  const login = (name: string, phone: string, demo = false, personaId?: string) => {
+    if (personaId) {
+      const persona = DEMO_PERSONAS.find((p) => p.id === personaId);
+      if (persona) {
+        setUser(persona.profile);
+        triggerNotification(
+          `Demo Persona: ${persona.profile.name}`,
+          `${persona.badge} loaded in ${persona.profile.language} mode.`,
+          'success'
+        );
+        return;
+      }
+    }
+
     if (demo) {
       setUser(defaultUser);
     } else {
       setUser({
         name,
         phone,
-        cropType: 'Rice (Basmati)',
-        farmSize: '2.5 Acres',
+        cropType: 'Rice (Swarna / Basmati)',
+        farmSize: '2.5 Acres (1.0 ha)',
         growthStage: 'Vegetative Stage',
         location: 'Bhadrak, Odisha',
         district: 'Bhadrak',
-        language: 'English'
+        language: 'English',
+        roleLabel: 'Small Paddy Farmer'
       });
     }
-    triggerNotification('Welcome to Kisan Alert 360°', `Logged in successfully as ${name}. Digital twin synced.`, 'success');
+    triggerNotification('Welcome to Kisan Alert 360°', `Logged in as ${name}. Farm Digital Twin synced.`, 'success');
+  };
+
+  const switchPersona = (personaId: string) => {
+    const persona = DEMO_PERSONAS.find((p) => p.id === personaId);
+    if (!persona) return;
+    setUser(persona.profile);
+    triggerNotification(
+      'Demo Persona Switched',
+      `Viewing as ${persona.profile.name} (${persona.badge}) · ${persona.profile.location} · ${persona.profile.language} Mode.`,
+      'info'
+    );
   };
 
   const logout = () => {
@@ -418,16 +543,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const resetSimulationData = () => {
     setSensors(initialSensors);
     setNotifications(initialNotifications);
-    setDiseaseHistory([]);
+    setDiseaseHistory(initialDiseaseHistory);
     setFarms(defaultFarms);
     setActiveFarmId('plot-1');
-    setOutcomes([]);
+    setOutcomes(initialOutcomes);
     setWaterSaved(34200);
     setElectricitySaved(245);
     setYieldImprovement(14);
     setCarbonReduction(185);
     setUser(defaultUser);
-    triggerNotification('System Reset', 'Simulation reset to baseline values successfully.', 'info');
+    triggerNotification('System Reset', 'Simulation reset to baseline Odisha Kharif demo values.', 'info');
   };
 
   return (
@@ -451,6 +576,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         searchQuery,
         setSearchQuery,
         login,
+        switchPersona,
         logout,
         setActiveView,
         setLanguage,

@@ -12,13 +12,16 @@ interface Hotspot {
   severity: 'high' | 'medium' | 'low';
   lat: number;
   lng: number;
-  verificationStatus: 'Verified' | 'Pending Community Verification';
+  verificationStatus: 'Verified (3 reports)' | 'KVK Reviewed' | 'Verified · Kisan Mitra' | 'Pending Community Verification';
 }
 
 const initialHotspots: Hotspot[] = [
-  { id: '1', farmOwner: 'Harish Das', crop: 'Rice', disease: 'Brown Spot Fungus', distance: '3.2 km', severity: 'high', lat: 210, lng: 180, verificationStatus: 'Verified' },
-  { id: '2', farmOwner: 'Subhas Mohanty', crop: 'Rice', disease: 'Rice Blast', distance: '5.8 km', severity: 'medium', lat: 260, lng: 360, verificationStatus: 'Verified' },
-  { id: '3', farmOwner: 'Kamal Kant', crop: 'Cotton', disease: 'Bacterial Blight', distance: '12.4 km', severity: 'low', lat: 120, lng: 420, verificationStatus: 'Verified' }
+  { id: '1', farmOwner: 'Harish Das', crop: 'Rice (Swarna)', disease: 'Brown Spot Fungus', distance: '3.2 km', severity: 'high', lat: 205, lng: 185, verificationStatus: 'Verified (3 reports)' },
+  { id: '2', farmOwner: 'Subhas Mohanty', crop: 'Rice (Basmati)', disease: 'Rice Blast', distance: '4.8 km', severity: 'high', lat: 245, lng: 350, verificationStatus: 'KVK Reviewed' },
+  { id: '3', farmOwner: 'Laxmi Behera (SHG)', crop: 'Paddy (Lalat)', disease: 'Sheath Blight', distance: '4.4 km', severity: 'medium', lat: 130, lng: 235, verificationStatus: 'Verified (3 reports)' },
+  { id: '4', farmOwner: 'Manoj Sahoo (Mitra)', crop: 'Paddy (Pooja)', disease: 'Yellow Stem Borer', distance: '7.1 km', severity: 'medium', lat: 270, lng: 270, verificationStatus: 'Verified · Kisan Mitra' },
+  { id: '5', farmOwner: 'Kamal Kant', crop: 'Cotton', disease: 'Bacterial Blight', distance: '12.4 km', severity: 'low', lat: 115, lng: 425, verificationStatus: 'Verified (3 reports)' },
+  { id: '6', farmOwner: 'Pravati Nayak (WSHG)', crop: 'Vegetables', disease: 'Leaf Curl Virus', distance: '8.6 km', severity: 'low', lat: 175, lng: 455, verificationStatus: 'Pending Community Verification' }
 ];
 
 export const CommunityIntel: React.FC = () => {

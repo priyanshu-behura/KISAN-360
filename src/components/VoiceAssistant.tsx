@@ -23,20 +23,26 @@ const QUICK_PROMPTS: Record<Language, string[]> = {
   English: [
     'Should I irrigate my paddy field today?',
     'Leaves have brown spots — what spray should I use?',
+    'Neighbor reported blast 3km away — what should I do?',
     'Which Odisha & Central schemes can I apply for?',
-    'What is the right Urea dose right now?'
+    'What is the right Urea dose right now?',
+    'How can Kisan Mitra or KVK officer help me?'
   ],
   Hindi: [
     'क्या आज मुझे धान के खेत की सिंचाई करनी चाहिए?',
     'पत्तियों पर भूरे धब्बे हैं — कौन सा छिड़काव करें?',
+    'पड़ोस में 3 किमी दूर ब्लास्ट फैला है — क्या करें?',
     'मैं किन सरकारी और ओडिशा योजनाओं के लिए पात्र हूँ?',
-    'अभी यूरिया की सही मात्रा क्या है?'
+    'अभी यूरिया की सही मात्रा क्या है?',
+    'किसान मित्र और KVK अधिकारी कैसे मदद करते हैं?'
   ],
   Odia: [
     'ଆଜି ଧାନ ଜମିରେ ପାଣି ଦେବା ଉଚିତ୍ କି?',
     'ପତ୍ରରେ ବାଦାମୀ ଦାଗ ଅଛି — କେଉଁ ସ୍ପ୍ରେ କରିବି?',
+    'ପଡ଼ିଶା ଜମିରେ ୩ କି.ମି. ଦୂରରେ ବ୍ଲାଷ୍ଟ ଅଛି — କଣ କରିବି?',
     'ମୁଁ କେଉଁ ଓଡ଼ିଶା ଓ କେନ୍ଦ୍ରୀୟ ଯୋଜନା ପାଇପାରିବି?',
-    'ବର୍ତ୍ତମାନ ୟୁରିଆ ସାରର ସଠିକ୍ ମାତ୍ରା କେତେ?'
+    'ବର୍ତ୍ତମାନ ୟୁରିଆ ସାରର ସଠିକ୍ ମାତ୍ରା କେତେ?',
+    'କିସାନ ମିତ୍ର ଓ KVK ଅଧିକାରୀ କିପରି ସାହାଯ୍ୟ କରନ୍ତି?'
   ]
 };
 

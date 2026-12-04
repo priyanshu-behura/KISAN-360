@@ -73,6 +73,36 @@ const DISTRICT_PROFILES: Record<string, DistrictWeather> = {
       { day: 'Saturday', range: '34°C / 24°C', desc: 'Scattered Clouds', rain: false },
       { day: 'Sunday', range: '32°C / 23°C', desc: 'Isolated Showers', rain: true }
     ]
+  },
+  balasore: {
+    temp: 30,
+    humidity: 78,
+    wind: '16 km/h',
+    pressure: '1010 hPa',
+    condition: 'Humid Coastal Breeze',
+    advisory: 'High moisture (78% RH) increases paddy blast pressure; scout leaves early morning.',
+    outlook: [
+      { day: 'Today', range: '30°C / 23°C', desc: 'Cloudy & Humid', rain: false },
+      { day: 'Tomorrow', range: '28°C / 22°C', desc: 'Moderate Rain (14mm)', rain: true },
+      { day: 'Friday', range: '30°C / 23°C', desc: 'Partly Cloudy', rain: false },
+      { day: 'Saturday', range: '31°C / 24°C', desc: 'Warm & Humid', rain: false },
+      { day: 'Sunday', range: '29°C / 23°C', desc: 'Coastal Showers', rain: true }
+    ]
+  },
+  kendrapara: {
+    temp: 31,
+    humidity: 79,
+    wind: '18 km/h',
+    pressure: '1009 hPa',
+    condition: 'Delta Cloud Cover',
+    advisory: 'Check lowland drainage channels before tomorrow coastal showers.',
+    outlook: [
+      { day: 'Today', range: '31°C / 24°C', desc: 'Humid Clouds', rain: false },
+      { day: 'Tomorrow', range: '29°C / 23°C', desc: 'Rain Showers (11mm)', rain: true },
+      { day: 'Friday', range: '31°C / 24°C', desc: 'Sunny Intervals', rain: false },
+      { day: 'Saturday', range: '32°C / 25°C', desc: 'Warm & Humid', rain: false },
+      { day: 'Sunday', range: '29°C / 23°C', desc: 'Thunderstorms', rain: true }
+    ]
   }
 };
 
@@ -140,6 +170,24 @@ export const WeatherForecast: React.FC = () => {
             {t.weather_search_btn}
           </button>
         </form>
+      </div>
+
+      {/* Quick Odisha District Switcher Chips */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Odisha Districts:</span>
+        {['Bhadrak', 'Balasore', 'Cuttack', 'Puri', 'Kendrapara', 'Sambalpur'].map((dist) => (
+          <button
+            key={dist}
+            onClick={() => setCity(dist)}
+            className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+              city.toLowerCase() === dist.toLowerCase()
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:text-white'
+            }`}
+          >
+            {dist}
+          </button>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
