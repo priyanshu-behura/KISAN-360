@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, FileText, Download, Search, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
+import { downloadStructuredPdfDocument } from '../utils/pdfReport';
 
 export const FarmReports: React.FC = () => {
   const { user, language, locationDetails, waterSaved, electricitySaved, yieldImprovement, triggerNotification } = useApp();
@@ -32,28 +33,39 @@ export const FarmReports: React.FC = () => {
   };
 
   const handleDownload = (id: string) => {
-    const reportText = `
-KISAN ALERT 360° - FARM REPORT SUMMARY
-Report ID: ${id}
-Date: ${new Date().toLocaleDateString()}
-Farmer: ${user?.name || 'Farmer'}
-Crop: ${user?.cropType || 'Paddy'}
-Field Size: ${user?.farmSize || '2.5 Acres'}
-Location: ${locationDetails?.display || user?.location || 'Not set'}
-
-Savings Summary:
-- Water Saved: ${waterSaved} Liters
-- Electricity Saved: ${electricitySaved} kWh
-- Crop Target Improvement: +${yieldImprovement}%
-`;
-    const blob = new Blob([reportText], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Farm_Report_${id}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
-    triggerNotification('Downloaded', `Saved Farm_Report_${id}.txt`, 'success');
+    const item = reports.find((r) => r.id === id);
+    downloadStructuredPdfDocument({
+      fileName: `Farm_Report_${id}.pdf`,
+      title: item?.type ? item.type.toUpperCase() : 'FARM REPORT SUMMARY',
+      subtitle: `Report ID: ${id}  ·  Date: ${item?.date || new Date().toLocaleDateString('en-IN')}`,
+      badge: {
+        text: `Verified Farm Record  ·  +${yieldImprovement}% Yield Target`,
+        tone: 'green'
+      },
+      meta: [
+        { label: 'Farmer Name', value: user?.name || 'Farmer' },
+        { label: 'Location', value: locationDetails?.display || user?.location || 'India' },
+        { label: 'Crop', value: user?.cropType || 'Paddy' },
+        { label: 'Field Size', value: user?.farmSize || '2.5 Acres' }
+      ],
+      sections: [
+        {
+          heading: '1. Season Water & Energy Savings',
+          body: `Water Saved: ${waterSaved.toLocaleString()} Liters\nElectricity Saved: ${electricitySaved} kWh`,
+          tone: 'green'
+        },
+        {
+          heading: '2. Harvest & Crop Goal',
+          body: `Estimated crop health improvement: +${yieldImprovement}% with timely moisture and disease alerts.`
+        },
+        {
+          heading: '3. How To Use This Document',
+          body: 'Share this PDF report during Krishi Vigyan Kendra (KVK) consultations, FPO meetings, or crop advisory reviews.',
+          tone: 'amber'
+        }
+      ]
+    });
+    triggerNotification('Downloaded PDF', `Saved Farm_Report_${id}.pdf`, 'success');
   };
 
   const filteredReports = reports.filter(

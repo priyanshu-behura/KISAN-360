@@ -17,6 +17,7 @@ import {
 import { DEMO_PERSONAS, useApp } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
 import { LocationCard } from './LocationCard';
+import { downloadStructuredPdfDocument } from '../utils/pdfReport';
 import { AreaChart, Area, LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
 export const FarmerDashboard: React.FC = () => {
@@ -116,14 +117,32 @@ export const FarmerDashboard: React.FC = () => {
   const advice = getDailyAdvice();
 
   const handleExport = () => {
-    const text = `Kisan Alert 360° - Farm Summary\nFarmer: ${user?.name}\nLocation: ${locationDetails?.display || user?.location || 'Not set'}\nCrop: ${user?.cropType}\nCrop Score: ${sensors.healthScore}/100\nWater Saved: ${waterSaved} L\nPower Saved: ${electricitySaved} kWh\n`;
-    const file = new Blob([text], { type: 'text/plain' });
-    const element = document.createElement('a');
-    element.href = URL.createObjectURL(file);
-    element.download = 'kisan_farm_summary.txt';
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
+    downloadStructuredPdfDocument({
+      fileName: 'KisanAlert_Farm_Summary.pdf',
+      title: 'FARM CARE & WATER SUMMARY',
+      subtitle: `Prepared on ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`,
+      badge: {
+        text: `Crop Health Score: ${sensors.healthScore}/100  ·  ${advice.title}`,
+        tone: sensors.healthScore >= 80 ? 'green' : 'amber'
+      },
+      meta: [
+        { label: 'Farmer Name', value: user?.name || 'Farmer' },
+        { label: 'Location', value: locationDetails?.display || user?.location || 'India' },
+        { label: 'Crop & Size', value: `${user?.cropType || 'Paddy'} (${user?.farmSize || '2.5 Acres'})` },
+        { label: 'Soil Moisture / Temp', value: `${sensors.moisture}% moisture · ${sensors.temperature}°C` }
+      ],
+      sections: [
+        { heading: '1. Today’s Daily Advice', body: `${advice.title}: ${advice.description}`, tone: 'green' },
+        {
+          heading: '2. Water & Electricity Savings',
+          body: `Total Water Saved: ${waterSaved.toLocaleString()} Liters\nElectricity Saved: ${electricitySaved} kWh\nTarget Yield Boost: +${yieldImprovement}%`
+        },
+        {
+          heading: '3. Field Conditions Summary',
+          body: `Air Humidity: ${sensors.humidity}% · Field Water Level: ${sensors.waterLevel}% · Crop Stage: ${user?.growthStage || 'Growing Stage'}`
+        }
+      ]
+    });
   };
 
   const handleCreateFarmSubmit = (e: React.FormEvent) => {

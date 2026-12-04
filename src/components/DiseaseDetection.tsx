@@ -22,6 +22,7 @@ import {
   type SampleLeafType
 } from '../services/aiClient';
 import { speakText } from '../utils/speech';
+import { downloadStructuredPdfDocument } from '../utils/pdfReport';
 
 interface RejectionReason {
   title: string;
@@ -297,36 +298,34 @@ export const DiseaseDetection: React.FC = () => {
   };
 
   const handleDownloadReport = (result: DiseaseResult) => {
-    const content = `
-KISAN ALERT 360° - CROP LEAF ADVICE
-Date: ${new Date().toLocaleDateString()}
-Crop: ${result.crop}
-Issue: ${result.diseaseName} (${result.confidence}% sure)
-Risk: ${result.severity}
+    const severityTone: 'green' | 'amber' | 'red' =
+      result.severity === 'High' ? 'red' : result.severity === 'Medium' ? 'amber' : 'green';
 
-What Was Seen:
-${result.explanation}
-
-Care & Treatment:
-${result.treatment}
-
-Fertilizer Advice:
-${result.recommendation}
-
-Prevention:
-${result.prevention}
-
-Weather Note:
-${result.weatherImpact}
-`;
-    const blob = new Blob([content], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `KisanAlert_Leaf_${result.crop.replace(/\s+/g, '_')}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    triggerNotification('Advice Saved', 'Leaf advice file downloaded.', 'success');
+    downloadStructuredPdfDocument({
+      fileName: `KisanAlert_Leaf_${result.crop.replace(/[^a-zA-Z0-9]+/g, '_')}.pdf`,
+      title: 'CROP LEAF CARE ADVICE',
+      subtitle: `Generated on ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`,
+      badge: {
+        text: `${result.severity} Risk  ·  ${result.confidence}% Confidence`,
+        tone: severityTone
+      },
+      meta: [
+        { label: 'Farmer Name', value: user?.name || 'Farmer' },
+        { label: 'Location', value: locationDetails?.display || user?.location || 'India' },
+        { label: 'Crop', value: result.crop },
+        { label: 'Detected Issue', value: result.diseaseName }
+      ],
+      sections: [
+        { heading: '1. What Was Seen', body: result.explanation },
+        { heading: '2. Care & Spray / Treatment', body: result.treatment, tone: 'green' },
+        { heading: '3. Fertilizer Advice', body: result.recommendation },
+        { heading: '4. How To Prevent Next Time', body: result.prevention },
+        { heading: '5. Weather Note', body: result.weatherImpact, tone: 'amber' }
+      ],
+      footerNote:
+        'Advisory prepared by Kisan Alert 360°. Please consult your nearest KVK expert before applying chemical sprays.'
+    });
+    triggerNotification('PDF Advice Saved', 'Crop leaf advice document downloaded as PDF.', 'success');
   };
 
   return (
