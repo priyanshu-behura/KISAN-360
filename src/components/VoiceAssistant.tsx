@@ -4,6 +4,7 @@ import { useApp, type Language } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
 import { requestVoiceReply } from '../services/aiClient';
 import { LANGUAGE_CODES, speakText, stopAllSpeech, isOdiaVoiceSupported } from '../utils/speech';
+import { loadCachedWeather } from '../utils/weather';
 
 interface Message {
   sender: 'user' | 'ai';
@@ -48,14 +49,14 @@ const QUICK_PROMPTS: Record<Language, string[]> = {
 };
 
 export const VoiceAssistant: React.FC = () => {
-  const { user, language, setLanguage, locationDetails, sensors, triggerNotification } = useApp();
+  const { user, language, setLanguage, locationDetails, sensors, waterPlans, isOnline, triggerNotification } = useApp();
   const activeLang: Language = language;
   const t = useTranslations(activeLang);
 
   const [listening, setListening] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [queryText, setQueryText] = useState('');
-  const [aiMode, setAiMode] = useState<'live' | 'demo'>('demo');
+  const [aiMode, setAiMode] = useState<'live' | 'demo' | 'offline'>(isOnline ? 'demo' : 'offline');
   const [odiaVoiceAvailable, setOdiaVoiceAvailable] = useState<boolean>(true);
   const [voiceUnavailableNotice, setVoiceUnavailableNotice] = useState<boolean>(false);
 
@@ -167,15 +168,26 @@ export const VoiceAssistant: React.FC = () => {
     setProcessing(true);
 
     try {
+      const distName = locationDetails?.district || user?.district || '';
+      const cached = distName ? loadCachedWeather(distName, locationDetails?.lat, locationDetails?.lon) : null;
+      const latestPlan = waterPlans[0];
+
       const result = await requestVoiceReply(
         newMessages.map((m) => ({ sender: m.sender, text: m.text })),
         activeLang,
         {
           cropType: user?.cropType,
-          district: locationDetails?.district || user?.district,
+          district: distName,
+          state: locationDetails?.state,
           moisture: sensors.moisture,
-          temperature: sensors.temperature,
-          humidity: sensors.humidity
+          temperature: cached?.temp ?? sensors.temperature,
+          humidity: cached?.humidity ?? sensors.humidity,
+          weatherSummary: cached
+            ? `${cached.temp}°C, ${cached.condition}, Humidity ${cached.humidity}%, Next 24h rain ${cached.outlook[0]?.rainMm ?? 0} mm (${cached.source === 'cached_offline' ? 'cached' : 'live'})`
+            : undefined,
+          waterPlanSummary: latestPlan
+            ? `${latestPlan.crop} (${latestPlan.farmSizeAcres} acres): need ${latestPlan.netIrrigationNeededLiters.toLocaleString()} L/wk, sources ${latestPlan.totalSourceWaterLiters.toLocaleString()} L`
+            : undefined
         }
       );
 
@@ -205,7 +217,11 @@ export const VoiceAssistant: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-white/15 text-amber-200 border border-white/15">
                 {aiMode === 'live' ? <ShieldCheck className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
-                {aiMode === 'live' ? t.voice_live_badge : t.voice_demo_badge}
+                {!isOnline || aiMode === 'offline'
+                  ? 'Offline Local Guidance'
+                  : aiMode === 'live'
+                    ? t.voice_live_badge
+                    : t.voice_demo_badge}
               </span>
               <span className="text-xs font-semibold px-3 py-1 rounded-full bg-white/10 text-emerald-100">
                 {activeLang} ({LANGUAGE_CODES[activeLang]})

@@ -92,6 +92,7 @@ export const DiseaseDetection: React.FC = () => {
   const [state, setState] = useState<AnalysisState>({ status: 'idle' });
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [focusNote, setFocusNote] = useState<string | null>(null);
   const [kvkEscalated, setKvkEscalated] = useState(false);
   const [odiaVoiceWarning, setOdiaVoiceWarning] = useState(false);
 
@@ -101,6 +102,7 @@ export const DiseaseDetection: React.FC = () => {
     setState({ status: 'idle' });
     setFilePreview(null);
     setFileName(null);
+    setFocusNote(null);
     setKvkEscalated(false);
     setOdiaVoiceWarning(false);
     const input = document.getElementById('leaf-upload-input') as HTMLInputElement;
@@ -115,11 +117,13 @@ export const DiseaseDetection: React.FC = () => {
   }) => {
     setKvkEscalated(false);
     setOdiaVoiceWarning(false);
+    setFocusNote(null);
     setState({ status: 'analyzing', stage: 'validating' });
 
     const farmContext = {
       cropType: user?.cropType,
       district: locationDetails?.district || user?.district,
+      state: locationDetails?.state,
       moisture: sensors.moisture,
       temperature: sensors.temperature,
       humidity: sensors.humidity
@@ -134,19 +138,26 @@ export const DiseaseDetection: React.FC = () => {
       sampleType: params.sampleType
     });
 
+    if (stage1Res.unavailable || !stage1Res.data) {
+      setState({
+        status: 'error',
+        message: stage1Res.reason || 'Live image check is unavailable offline. Please check internet connection or consult your KVK officer.'
+      });
+      return;
+    }
+
     const stage1 = stage1Res.data;
+    // Allow low-end smartphone photos (multiple leaves / mild blur) whenever plant leaf evidence exists
     const isValid =
       stage1.isPlant === true &&
       stage1.isCropLeaf === true &&
-      stage1.isClearlyVisible === true &&
-      stage1.singleLeaf !== false;
+      stage1.isClearlyVisible === true;
 
     if (!isValid) {
       const reasons: string[] = [];
-      if (!stage1.isPlant) reasons.push('No plant leaf seen in this photo.');
-      else if (!stage1.isCropLeaf) reasons.push('Please take a close photo of a crop leaf.');
-      if (!stage1.isClearlyVisible) reasons.push('Photo looks blurry or too dark. Try in daylight.');
-      if (stage1.singleLeaf === false) reasons.push('Please photograph one single leaf up close.');
+      if (!stage1.isPlant) reasons.push('No plant leaf was found in this photo.');
+      else if (!stage1.isCropLeaf) reasons.push('Photo does not look like a crop leaf.');
+      if (!stage1.isClearlyVisible) reasons.push('Photo is too dark or blurry to see leaf surface.');
       if (stage1.rejectionReasons?.length) {
         stage1.rejectionReasons.forEach((r) => {
           if (!reasons.includes(r)) reasons.push(r);
@@ -156,13 +167,22 @@ export const DiseaseDetection: React.FC = () => {
       setState({
         status: 'rejected',
         rejection: {
-          title: 'Please Upload a Clear Crop Leaf Photo',
+          title: 'Could Not Read Crop Leaf Photo',
           reasons,
           detectedObject: stage1.detectedObject || 'Other photo'
         }
       });
-      triggerNotification('Photo Check', 'Please upload a clear photo of one crop leaf.', 'warning');
+      triggerNotification('Photo Check', 'Please upload a clearer photo of a crop leaf.', 'warning');
       return;
+    }
+
+    if (stage1.focusRegion || stage1.singleLeaf === false || stage1.imageQualityNote) {
+      const noteParts = [
+        stage1.focusRegion ? `Focused on: ${stage1.focusRegion}` : '',
+        stage1.singleLeaf === false ? 'Multi-leaf framing detected — analyzed visible leaf region.' : '',
+        stage1.imageQualityNote || ''
+      ].filter(Boolean);
+      if (noteParts.length > 0) setFocusNote(noteParts.join(' · '));
     }
 
     setState({ status: 'analyzing', stage: 'diagnosing' });
@@ -176,11 +196,19 @@ export const DiseaseDetection: React.FC = () => {
       sampleType: params.sampleType
     });
 
+    if (stage2Res.unavailable || !stage2Res.data) {
+      setState({
+        status: 'error',
+        message: stage2Res.reason || 'Could not complete live leaf diagnosis right now. Please try again when online.'
+      });
+      return;
+    }
+
     const stage2 = stage2Res.data;
     if ((stage2.confidence ?? 0) < 70) {
       setState({
         status: 'uncertain',
-        message: stage2.explanation || 'Photo is not clear enough to be sure. Please take a sharper photo or ask a KVK officer.'
+        message: stage2.explanation || 'Photo evidence is not strong enough to be sure. Please take a sharper photo or ask a KVK officer.'
       });
       return;
     }
@@ -198,7 +226,7 @@ export const DiseaseDetection: React.FC = () => {
       weatherImpact: stage2.weatherImpact || ''
     };
 
-    setState({ status: 'success', result, mode: stage2Res.mode });
+    setState({ status: 'success', result, mode: stage2Res.mode === 'live' ? 'live' : 'demo' });
 
     addDiseaseRecord({
       crop: result.crop,
@@ -593,6 +621,12 @@ export const DiseaseDetection: React.FC = () => {
               </div>
 
               <div className="p-6 space-y-5">
+                {focusNote && (
+                  <div className="p-3 rounded-2xl border text-xs font-semibold" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
+                    {focusNote}
+                  </div>
+                )}
+
                 {odiaVoiceWarning && (
                   <div className="p-3.5 rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-200">
                     {t.voice_odia_unavailable}

@@ -12,10 +12,10 @@ interface Hotspot {
   severity: 'high' | 'medium' | 'low';
   lat: number;
   lng: number;
-  verificationStatus: 'Verified (3 reports)' | 'KVK Reviewed' | 'Verified · Kisan Mitra' | 'Pending Community Verification';
+  verificationStatus: string;
 }
 
-const initialHotspots: Hotspot[] = [
+const demoHotspots: Hotspot[] = [
   { id: '1', farmOwner: 'Harish Das', crop: 'Paddy (Swarna)', disease: 'Brown Spot', distance: '3.2 km', severity: 'high', lat: 205, lng: 185, verificationStatus: 'Verified (3 reports)' },
   { id: '2', farmOwner: 'Subhas Mohanty', crop: 'Paddy (Basmati)', disease: 'Leaf Blast', distance: '4.8 km', severity: 'high', lat: 245, lng: 350, verificationStatus: 'KVK Reviewed' },
   { id: '3', farmOwner: 'Laxmi Behera (SHG)', crop: 'Paddy (Lalat)', disease: 'Sheath Blight', distance: '4.4 km', severity: 'medium', lat: 130, lng: 235, verificationStatus: 'Verified (3 reports)' },
@@ -25,45 +25,58 @@ const initialHotspots: Hotspot[] = [
 ];
 
 export const CommunityIntel: React.FC = () => {
-  const { user, language, locationDetails, triggerNotification } = useApp();
+  const { user, isDemoSession, communityReports, addCommunityReport, language, locationDetails, triggerNotification } = useApp();
   const t = useTranslations(language);
 
-  const [hotspots, setHotspots] = useState<Hotspot[]>(initialHotspots);
+  const centerName = locationDetails?.district || user?.district || 'Your Area';
+
+  const persistedHotspots: Hotspot[] = communityReports.map((r) => ({
+    id: r.id,
+    farmOwner: r.farmOwner,
+    crop: r.crop,
+    disease: r.disease,
+    distance: r.distance,
+    severity: r.severity,
+    lat: r.lat,
+    lng: r.lng,
+    verificationStatus: r.syncStatus === 'pending_offline' ? `${r.verificationStatus} (Saved Offline)` : r.verificationStatus
+  }));
+
+  const hotspots = isDemoSession ? [...persistedHotspots, ...demoHotspots] : persistedHotspots;
   const [selectedRadius, setSelectedRadius] = useState<number>(10);
   const [filterSeverity, setFilterSeverity] = useState<'all' | 'high'>('all');
-  const [selectedHotspot, setSelectedHotspot] = useState<Hotspot | null>(initialHotspots[0]);
+  const [selectedHotspotId, setSelectedHotspotId] = useState<string | null>(hotspots[0]?.id || null);
   const [zoom, setZoom] = useState<number>(1);
 
   const [showReportModal, setShowReportModal] = useState(false);
-  const [reportCrop, setReportCrop] = useState('Paddy');
+  const [reportCrop, setReportCrop] = useState(user?.cropType || 'Paddy');
   const [reportDisease, setReportDisease] = useState('Brown Spot on Leaves');
   const [reportSeverity, setReportSeverity] = useState<'high' | 'medium' | 'low'>('high');
 
+  const selectedHotspot = hotspots.find((h) => h.id === selectedHotspotId) || hotspots[0] || null;
+  const setSelectedHotspot = (spot: Hotspot) => setSelectedHotspotId(spot.id);
+
   const handleReportSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const newSpot: Hotspot = {
-      id: Date.now().toString(),
+    addCommunityReport({
       farmOwner: `${user?.name || 'Farmer'} (You)`,
       crop: reportCrop,
       disease: reportDisease,
-      distance: '1.4 km',
+      distance: '0.5 km (Your Field)',
+      district: centerName,
       severity: reportSeverity,
       lat: 145 + Math.round(Math.random() * 60),
       lng: 220 + Math.round(Math.random() * 90),
       verificationStatus: 'Pending Community Verification'
-    };
-    setHotspots((prev) => [newSpot, ...prev]);
-    setSelectedHotspot(newSpot);
+    });
     setShowReportModal(false);
-    triggerNotification('Alert Shared', `Shared ${reportDisease} alert with nearby farmers.`, 'warning');
+    triggerNotification('Alert Saved', `Recorded ${reportDisease} report for ${centerName}.`, 'warning');
   };
 
   const filteredSpots = hotspots.filter((spot) => {
     if (filterSeverity === 'high' && spot.severity !== 'high') return false;
     return true;
   });
-
-  const centerName = locationDetails?.district || user?.district || 'Your Area';
 
   return (
     <div className="space-y-6 animate-soft-rise">

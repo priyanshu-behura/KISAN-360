@@ -33,12 +33,24 @@ export default async function handler(req, res) {
       historyContents.push({ role: 'user', parts: [{ text: latestUserMsg }] });
     }
 
+    const placeStr = [farmContext.district, farmContext.state].filter(Boolean).join(', ') || 'India';
+    const weatherPart = farmContext.weatherSummary
+      ? `Observed/Cached Weather: ${farmContext.weatherSummary}.`
+      : `Current field temp: ${farmContext.temperature ?? 'unknown'}°C, Humidity: ${farmContext.humidity ?? 'unknown'}%.`;
+    const waterPart = farmContext.waterPlanSummary
+      ? `Saved Water Plan: ${farmContext.waterPlanSummary}.`
+      : '';
+
     const systemInstruction = [
-      `You are Kisan Alert 360°, a multilingual agricultural AI companion helping small and marginal farmers in Odisha, India.`,
-      `Respond strictly in ${language} (${language === 'Odia' ? 'Odia script ଓଡ଼ିଆ' : language === 'Hindi' ? 'Devanagari Hindi हिंदी' : 'clear simple English'}).`,
-      `Farm Context: Crop=${farmContext.cropType || 'Rice (Basmati)'}, District=${farmContext.district || 'Bhadrak'}, Soil Moisture=${farmContext.moisture ?? 38}%, Temp=${farmContext.temperature ?? 31}°C, Humidity=${farmContext.humidity ?? 72}%.`,
-      `Keep answers concise (2-4 sentences), practical, scientific, and safe. Do not use raw markdown asterisks like **bold**.`
-    ].join(' ');
+      `You are Kisan Alert 360°, an agricultural advisor helping smallholder farmers in ${placeStr}.`,
+      `Respond strictly in ${language} (${language === 'Odia' ? 'Odia script ଓଡ଼ିଆ' : language === 'Hindi' ? 'Devanagari Hindi हिंदी' : 'simple plain English'}).`,
+      `Farmer Context: Crop=${farmContext.cropType || 'General Crop'}, Location=${placeStr}, Soil Moisture=${farmContext.moisture ?? 'unknown'}%.`,
+      weatherPart,
+      waterPart,
+      `Rules: Answer ONLY what the farmer asked. Keep answers short (2-4 clear sentences), practical, and free of technical jargon or raw markdown like **bold**. Never invent weather, chemical doses, or test measurements—if key details like crop or symptoms are missing, ask one brief follow-up question.`
+    ]
+      .filter(Boolean)
+      .join(' ');
 
     try {
       const { text, model } = await callGeminiAPI({
@@ -55,8 +67,8 @@ export default async function handler(req, res) {
     } catch (apiErr) {
       res.status(200).json({
         reply: buildVoiceDemoFallback({ query: latestUserMsg, language, farmContext }),
-        mode: 'demo',
-        reason: apiErr?.message || 'Gemini API fallback triggered'
+        mode: 'offline',
+        reason: apiErr?.message || 'Gemini API temporarily unavailable'
       });
     }
   } catch (err) {

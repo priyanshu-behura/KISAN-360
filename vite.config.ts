@@ -13,6 +13,9 @@ function localApiPlugin(): Plugin {
       if (env.VITE_GEMINI_API_KEY && !process.env.VITE_GEMINI_API_KEY) {
         process.env.VITE_GEMINI_API_KEY = env.VITE_GEMINI_API_KEY;
       }
+      if (env.GOOGLE_CLOUD_TTS_KEY && !process.env.GOOGLE_CLOUD_TTS_KEY) {
+        process.env.GOOGLE_CLOUD_TTS_KEY = env.GOOGLE_CLOUD_TTS_KEY;
+      }
 
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith('/api/')) return next();

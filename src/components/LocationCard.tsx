@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { MapPin, RefreshCw, Edit3, Check, AlertCircle, Loader2, X, Compass } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTranslations } from '../i18n/translations';
-import { LOCATION_CATALOG } from '../utils/location';
+import { BLOCK_GRAM_PANCHAYATS, LOCATION_CATALOG } from '../utils/location';
 
 export const LocationCard: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const {
@@ -10,6 +10,7 @@ export const LocationCard: React.FC<{ compact?: boolean }> = ({ compact = false 
     locationDetails,
     locationStatus,
     locationError,
+    isOnline,
     requestGpsLocation,
     setManualLocation
   } = useApp();
@@ -25,11 +26,16 @@ export const LocationCard: React.FC<{ compact?: boolean }> = ({ compact = false 
   const [selectedDistrict, setSelectedDistrict] = useState<string>(
     locationDetails?.district && districts.includes(locationDetails.district) ? locationDetails.district : districts[0]
   );
+  const [customDistrict, setCustomDistrict] = useState<string>('');
   const blocks = (LOCATION_CATALOG[selectedState] || LOCATION_CATALOG.Odisha)[selectedDistrict] || [];
   const [selectedBlock, setSelectedBlock] = useState<string>(
     locationDetails?.block && blocks.includes(locationDetails.block) ? locationDetails.block : blocks[0] || ''
   );
+  const [customBlock, setCustomBlock] = useState<string>('');
+  const [gramPanchayat, setGramPanchayat] = useState<string>(locationDetails?.gramPanchayat || '');
   const [villageName, setVillageName] = useState<string>(locationDetails?.village || '');
+
+  const gpSuggestions = BLOCK_GRAM_PANCHAYATS[customBlock.trim() || selectedBlock] || [];
 
   useEffect(() => {
     const newDistricts = Object.keys(LOCATION_CATALOG[selectedState] || LOCATION_CATALOG.Odisha);
@@ -52,22 +58,36 @@ export const LocationCard: React.FC<{ compact?: boolean }> = ({ compact = false 
     if (locationDetails?.state && LOCATION_CATALOG[locationDetails.state]) {
       setSelectedState(locationDetails.state);
     }
+    const stateMap = LOCATION_CATALOG[locationDetails?.state || selectedState] || LOCATION_CATALOG.Odisha;
     if (locationDetails?.district) {
-      setSelectedDistrict(locationDetails.district);
+      if (stateMap[locationDetails.district]) {
+        setSelectedDistrict(locationDetails.district);
+        setCustomDistrict('');
+      } else {
+        setCustomDistrict(locationDetails.district);
+      }
     }
     if (locationDetails?.block) {
-      setSelectedBlock(locationDetails.block);
+      const distBlocks = stateMap[locationDetails.district] || [];
+      if (distBlocks.includes(locationDetails.block)) {
+        setSelectedBlock(locationDetails.block);
+        setCustomBlock('');
+      } else {
+        setCustomBlock(locationDetails.block);
+      }
     }
+    setGramPanchayat(locationDetails?.gramPanchayat || '');
     setVillageName(locationDetails?.village || '');
     setShowManualModal(true);
   };
 
   const handleSaveManual = (e: React.FormEvent) => {
     e.preventDefault();
-    setManualLocation({
+    void setManualLocation({
       village: villageName,
-      block: selectedBlock,
-      district: selectedDistrict,
+      gramPanchayat,
+      block: customBlock.trim() || selectedBlock,
+      district: customDistrict.trim() || selectedDistrict,
       state: selectedState
     });
     setShowManualModal(false);
@@ -110,6 +130,16 @@ export const LocationCard: React.FC<{ compact?: boolean }> = ({ compact = false 
                     {locationDetails.source === 'gps' ? 'GPS' : locationDetails.source === 'manual' ? 'Manual' : 'Saved'}
                   </span>
                 )}
+                {locationDetails?.isApproximate && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">
+                    Approx. coordinates
+                  </span>
+                )}
+                {!isOnline && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200">
+                    Offline Saved
+                  </span>
+                )}
               </div>
 
               {locationStatus === 'loading' ? (
@@ -124,6 +154,7 @@ export const LocationCard: React.FC<{ compact?: boolean }> = ({ compact = false 
                   <div className="flex flex-wrap gap-2 mt-1.5">
                     {[
                       locationDetails.village && `${t.loc_village}: ${locationDetails.village}`,
+                      locationDetails.gramPanchayat && `GP: ${locationDetails.gramPanchayat}`,
                       locationDetails.block && `${t.loc_block}: ${locationDetails.block}`,
                       locationDetails.district && `${t.loc_district}: ${locationDetails.district}`,
                       locationDetails.state && `${t.loc_state}: ${locationDetails.state}`
@@ -189,12 +220,12 @@ export const LocationCard: React.FC<{ compact?: boolean }> = ({ compact = false 
         )}
       </div>
 
-      {/* Manual Location Selection Modal */}
+      {/* Manual Location Selection Modal (State -> District -> Block -> Gram Panchayat -> Village) */}
       {showManualModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveManual}
-            className="agri-card w-full max-w-md p-6 space-y-4 shadow-2xl"
+            className="agri-card w-full max-w-md max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <h3 className="text-lg font-extrabold font-display" style={{ color: 'var(--text-primary)' }}>
@@ -210,15 +241,19 @@ export const LocationCard: React.FC<{ compact?: boolean }> = ({ compact = false 
               </button>
             </div>
 
-            <div className="space-y-3.5">
+            <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+                <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
                   {t.loc_state}
                 </label>
                 <select
                   value={selectedState}
-                  onChange={(e) => setSelectedState(e.target.value)}
-                  className="w-full rounded-xl border px-3.5 py-3 text-sm font-semibold"
+                  onChange={(e) => {
+                    setSelectedState(e.target.value);
+                    setCustomDistrict('');
+                    setCustomBlock('');
+                  }}
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-sm font-semibold"
                   style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
                 >
                   {states.map((st) => (
@@ -229,44 +264,105 @@ export const LocationCard: React.FC<{ compact?: boolean }> = ({ compact = false 
                 </select>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-                  {t.loc_district}
-                </label>
-                <select
-                  value={selectedDistrict}
-                  onChange={(e) => setSelectedDistrict(e.target.value)}
-                  className="w-full rounded-xl border px-3.5 py-3 text-sm font-semibold"
-                  style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
-                >
-                  {districts.map((dist) => (
-                    <option key={dist} value={dist}>
-                      {dist}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    {t.loc_district}
+                  </label>
+                  <select
+                    value={selectedDistrict}
+                    onChange={(e) => {
+                      setSelectedDistrict(e.target.value);
+                      setCustomDistrict('');
+                      setCustomBlock('');
+                    }}
+                    className="w-full rounded-xl border px-3 py-2.5 text-sm font-semibold"
+                    style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                  >
+                    {districts.map((dist) => (
+                      <option key={dist} value={dist}>
+                        {dist}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    Or Type District
+                  </label>
+                  <input
+                    type="text"
+                    value={customDistrict}
+                    onChange={(e) => setCustomDistrict(e.target.value)}
+                    placeholder="Other district"
+                    className="w-full rounded-xl border px-3 py-2.5 text-sm"
+                    style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    {t.loc_block}
+                  </label>
+                  <select
+                    value={selectedBlock}
+                    onChange={(e) => {
+                      setSelectedBlock(e.target.value);
+                      setCustomBlock('');
+                    }}
+                    className="w-full rounded-xl border px-3 py-2.5 text-sm font-semibold"
+                    style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                  >
+                    {blocks.map((blk) => (
+                      <option key={blk} value={blk}>
+                        {blk}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    Or Type Block
+                  </label>
+                  <input
+                    type="text"
+                    value={customBlock}
+                    onChange={(e) => setCustomBlock(e.target.value)}
+                    placeholder="Other block / tehsil"
+                    className="w-full rounded-xl border px-3 py-2.5 text-sm"
+                    style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-                  {t.loc_block}
+                <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
+                  Gram Panchayat (Optional)
                 </label>
-                <select
-                  value={selectedBlock}
-                  onChange={(e) => setSelectedBlock(e.target.value)}
-                  className="w-full rounded-xl border px-3.5 py-3 text-sm font-semibold"
+                <input
+                  type="text"
+                  list="gp-suggestions-list"
+                  value={gramPanchayat}
+                  onChange={(e) => setGramPanchayat(e.target.value)}
+                  placeholder="Enter your Gram Panchayat"
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
                   style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
-                >
-                  {blocks.map((blk) => (
-                    <option key={blk} value={blk}>
-                      {blk}
-                    </option>
-                  ))}
-                </select>
+                />
+                {gpSuggestions.length > 0 && (
+                  <datalist id="gp-suggestions-list">
+                    {gpSuggestions.map((gp) => (
+                      <option key={gp} value={gp} />
+                    ))}
+                  </datalist>
+                )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+                <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text-secondary)' }}>
                   {t.loc_village}
                 </label>
                 <input
@@ -274,7 +370,7 @@ export const LocationCard: React.FC<{ compact?: boolean }> = ({ compact = false 
                   value={villageName}
                   onChange={(e) => setVillageName(e.target.value)}
                   placeholder={t.loc_village_placeholder}
-                  className="w-full rounded-xl border px-3.5 py-3 text-sm"
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-sm"
                   style={{ background: 'var(--input-bg)', borderColor: 'var(--border-muted)', color: 'var(--text-primary)' }}
                 />
               </div>

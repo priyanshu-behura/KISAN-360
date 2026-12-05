@@ -20,9 +20,10 @@ import { FarmReports } from './components/FarmReports';
 import { SystemSettings } from './components/SystemSettings';
 import { NotificationsCenter } from './components/NotificationsCenter';
 import { FarmerProfile } from './components/FarmerProfile';
+import { FarmerOnboarding } from './components/FarmerOnboarding';
 
 const DashboardContent: React.FC = () => {
-  const { user, activeView } = useApp();
+  const { user, activeView, needsOnboarding } = useApp();
   const [showAuth, setShowAuth] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
 
@@ -31,6 +32,10 @@ const DashboardContent: React.FC = () => {
       return <Auth />;
     }
     return <LandingPage onGetStarted={() => setShowAuth(true)} />;
+  }
+
+  if (needsOnboarding) {
+    return <FarmerOnboarding />;
   }
 
   return (

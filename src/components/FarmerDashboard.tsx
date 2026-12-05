@@ -24,6 +24,12 @@ export const FarmerDashboard: React.FC = () => {
   const {
     sensors,
     user,
+    isDemoSession,
+    isOnline,
+    pendingSyncCount,
+    lastSyncAt,
+    syncPendingRecords,
+    notifications,
     language,
     locationDetails,
     farms,
@@ -46,7 +52,7 @@ export const FarmerDashboard: React.FC = () => {
   const [newFarmName, setNewFarmName] = useState('');
   const [newCropType, setNewCropType] = useState('Paddy (Swarna)');
   const [newFarmSize, setNewFarmSize] = useState('2.0 Acres');
-  const [newDistrict, setNewDistrict] = useState(locationDetails?.district || user?.district || 'Bhadrak');
+  const [newDistrict, setNewDistrict] = useState(locationDetails?.district || user?.district || '');
 
   const [showOutcomeModal, setShowOutcomeModal] = useState(false);
   const [actionTaken, setActionTaken] = useState('Watered field for 30 mins in the morning');
@@ -177,18 +183,44 @@ export const FarmerDashboard: React.FC = () => {
               {t.dash_twin_active}
             </span>
 
-            <select
-              aria-label="Demo Farmer Switcher"
-              value={DEMO_PERSONAS.find((p) => p.profile.name === user?.name)?.id || 'ramesh'}
-              onChange={(e) => switchPersona(e.target.value)}
-              className="rounded-xl px-3 py-1.5 text-xs font-bold bg-white/15 text-white border border-white/20 cursor-pointer"
-            >
-              {DEMO_PERSONAS.map((p) => (
-                <option key={p.id} value={p.id} className="text-slate-900">
-                  Demo: {p.profile.name}
-                </option>
-              ))}
-            </select>
+            {isDemoSession ? (
+              <select
+                aria-label="Demo Farmer Switcher"
+                value={DEMO_PERSONAS.find((p) => p.profile.name === user?.name)?.id || 'ramesh'}
+                onChange={(e) => switchPersona(e.target.value)}
+                className="rounded-xl px-3 py-1.5 text-xs font-bold bg-white/15 text-white border border-white/20 cursor-pointer"
+              >
+                {DEMO_PERSONAS.map((p) => (
+                  <option key={p.id} value={p.id} className="text-slate-900">
+                    Demo: {p.profile.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="rounded-xl px-3 py-1 text-xs font-bold bg-white/15 text-emerald-100 border border-white/20">
+                {user?.roleLabel || 'Farmer Account'}
+              </span>
+            )}
+
+            {!isOnline && (
+              <span className="rounded-xl px-3 py-1 text-xs font-bold bg-amber-500 text-slate-900">
+                Offline Mode {pendingSyncCount > 0 ? `(${pendingSyncCount} pending sync)` : ''}
+              </span>
+            )}
+            {isOnline && pendingSyncCount > 0 && (
+              <button
+                type="button"
+                onClick={syncPendingRecords}
+                className="rounded-xl px-3 py-1 text-xs font-bold bg-amber-400 text-slate-900 cursor-pointer"
+              >
+                Sync {pendingSyncCount} Pending
+              </button>
+            )}
+            {isOnline && lastSyncAt && (
+              <span className="text-[11px] font-medium text-emerald-100/90">
+                Synced {lastSyncAt}
+              </span>
+            )}
 
             {farms.length > 1 && (
               <select
@@ -337,7 +369,11 @@ export const FarmerDashboard: React.FC = () => {
         <div className="lg:col-span-7 agri-card p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>{t.dash_telemetry_section}</h2>
+              <h2 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                {isDemoSession
+                  ? t.dash_telemetry_section
+                  : t.dash_telemetry_section.replace(/\s*[（(][^)）]*[)）]\s*$/, '')}
+              </h2>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t.dash_charts_title}</p>
             </div>
             <div className="flex flex-wrap p-1 rounded-xl border gap-1 w-full sm:w-auto" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
@@ -423,21 +459,32 @@ export const FarmerDashboard: React.FC = () => {
             </div>
 
             <div className="space-y-3">
-              <div className="p-3.5 rounded-2xl bg-red-500/5 border border-red-500/20 flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>Brown Spot Alert (3.2 km away)</div>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>Check lower paddy leaves tomorrow morning.</p>
+              {notifications.length > 0 ? (
+                notifications.slice(0, 2).map((n) => (
+                  <div
+                    key={n.id}
+                    className={`p-3.5 rounded-2xl border flex items-start gap-3 ${
+                      n.type === 'alert' || n.type === 'warning'
+                        ? 'bg-red-500/5 border-red-500/20'
+                        : 'bg-emerald-700/5 border-emerald-700/20'
+                    }`}
+                  >
+                    {n.type === 'alert' || n.type === 'warning' ? (
+                      <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                    ) : (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      <div className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{n.title}</div>
+                      <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{n.description}</p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="p-3.5 rounded-2xl bg-emerald-700/5 border border-emerald-700/20 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  No alerts yet. Set your location and visit Community or Weather to check local conditions.
                 </div>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-emerald-700/5 border border-emerald-700/20 flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>Light Rain Forecast (8 mm)</div>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>Tomorrow afternoon — skip evening pumping.</p>
-                </div>
-              </div>
+              )}
             </div>
           </div>
 
